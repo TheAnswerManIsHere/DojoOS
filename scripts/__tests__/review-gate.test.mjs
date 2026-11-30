@@ -428,3 +428,16 @@ test("no workflow job carries the status's name", () => {
   assert.ok(names.length > 0, "found the job names");
   assert.ok(!names.includes(CONTEXT), `a job is named ${CONTEXT}`);
 });
+
+test("every setup-node step in the gate turns package-manager caching off", () => {
+  // setup-node v5 enables caching from a consumer's `packageManager` field, and
+  // the gate installs nothing, so a consumer pinning pnpm failed the step with
+  // "Unable to locate executable file: pnpm" before the gate ran (Overhype.me,
+  // after its #1407). Read whichever copy exists, as the test above does.
+  const candidates = [join(here, "../../.github/workflows/review-gate.yml"), join(here, "../../../.github/workflows/review-gate.yml")];
+  const file = candidates.find((p) => existsSync(p) && /review-gate\.mjs/.test(readFileSync(p, "utf8")));
+  assert.ok(file, "the review-gate workflow is present");
+  const steps = readFileSync(file, "utf8").split(/\n(?=\s*- (?:uses|name|run):)/).filter((s) => /uses:\s*actions\/setup-node@/.test(s));
+  assert.ok(steps.length > 0, "found the setup-node step");
+  for (const s of steps) assert.match(s, /^\s*package-manager-cache:\s*false\s*$/m, "setup-node must not cache: the gate installs nothing");
+});
