@@ -64,6 +64,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+          # The gate runs one dependency-free script and installs nothing. Off,
+          # because setup-node v5 turns caching on from a `packageManager` field
+          # in package.json, and a consumer that pins pnpm there then fails this
+          # step with "Unable to locate executable file: pnpm" before the gate
+          # runs (Overhype.me, after its #1407 pinned pnpm).
+          package-manager-cache: false
       - name: Evaluate
         env:
           GITHUB_TOKEN: ${{ github.token }}
