@@ -75,6 +75,17 @@ and the work will span a return, handing off is cheaper than carrying it,
 **even for the same workstream**. The three stay conditions still win on
 conflict: finish the round, *then* hand off.
 
+**A third trigger: an increment boundary** (David, 2026-12-03). Every model
+call re-reads the whole context, so a call late in a long session costs
+several times one early in it, and the harness compacts a context that
+reaches its threshold, mid-task and lossily. So when a merge's close-out is
+done and more approved work follows, read `get_session` (no `session_id`):
+with `external_metadata.context_usage.used_tokens` past about 350k, or
+close enough to `autocompact_state.threshold` that the next increment would
+cross it, the next increment starts in a new session. A boundary is the
+only place this trigger fires; stay condition 1 holds a live loop here
+whatever the count.
+
 **The destination has to be named.** Sections 6 and 7 of the prompt — first
 action and out of scope — cannot be written without knowing what the new
 session is for. If David hasn't said, ask one question, under its ID (`claude-core.md`, interaction rule 4), before Step 2.
@@ -238,16 +249,19 @@ The block carries these seven, in order:
 2. **Read first** — `issue #N`, its State of Play and the handoff comment
    dated `<date>`, and every file the work rests on by its pushed path and
    branch — never a working-tree path (Step 2).
-3. **Setup** — opening with the Astra sign-in, which comes before
-   everything else in the new session, the attach step below included
+3. **Setup** — opening with whether the new session owes an Astra sign-in,
+   said in words: its work is named as one of the three kinds that can reach
+   an Astra review, or as one that cannot
    ([`claude-core.md`](../../../.agents/core/claude-core.md), *Astra*:
-   David, 2026-10-29) — then the branch and how to get on it, which PR to
+   David, 2026-10-29 and 2026-12-03). An owed sign-in comes before
+   everything else in the new session, the attach step below included —
+   then the branch and how to get on it, which PR to
    re-subscribe to,
    what to verify live rather than trust, and — **whenever the work is in a
    repository other than the new session's primary one** — the attach step,
-   named as the first action after that sign-in, and by its full tool name:
+   named as the first action after any sign-in, and by its full tool name:
 
-   > Right after the Astra sign-in, if this session was not started with
+   > Right after the Astra sign-in (or first, if none is owed), if this session was not started with
    > `<owner>/<repo>` checked out, attach it before anything else: call
    > `mcp__Claude_Code_Remote__add_repo` with owner `<owner>`, repo `<repo>`,
    > access `<read|push>`. Run the clone command it returns, then call
@@ -302,11 +316,12 @@ and the one-line verdict from Step 1. This hands the turn back to David with
 its plain-English summary (`claude-core.md`, *A reversible choice proceeds,
 and every hand-back says what it did*, rule 2).
 
-**A session I started rings nothing from here.** Its own first act is the
-Astra sign-in (item 3 of the prompt), which is a 🛑 in *that* session and
-rings him by the alert hook (`claude-core.md`, interaction rule 6) from the
-place that actually needs him; a banner here too would ring him twice for
-one thing. The summary says the new session is running and what this one
+**A session I started rings nothing from here.** Where it owes an Astra
+sign-in, that is its own first act (item 3 of the prompt), a 🛑 in *that*
+session that rings him by the alert hook (`claude-core.md`, interaction
+rule 6) from the place that actually needs him; a banner here too would ring
+him twice for one thing. Where it owes none, it runs without him and rings
+when it has something for him. The summary says the new session is running and what this one
 still holds — nothing, or a UAT run that stayed here (Step 6). `/archive`
 is his when he wants it, since only an explicit `/archive` archives, and it
 starts that run rather than archiving over it (the `archive` skill, Step 1

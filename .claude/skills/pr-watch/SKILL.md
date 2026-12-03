@@ -283,8 +283,9 @@ thread is still resolved, because the ruleset requires it.
    make sure its output is recorded on the PR at this head, running and
    posting any that is missing in the shape `pr-docs` gives (a proof that
    fails here is a defect found before the merge, handled like any other),
-   then squash-merge, check the Repl for its own commits and then sync and verify it (close-out step 3), execute the
-   Post-merge verification section (a step that would start a paid AI run
+   then squash-merge, sync the Repl and execute the Post-merge verification
+   section in one request and verify both in one read (close-out steps 3 and 4;
+   a step that would start a paid AI run
    under David's paid-run rule — a ceiling set before it starts, a 🛑 stop for a run whose worst case is $10 or more or a task past $10, and asking first past $100 a calendar month across every product (`uat-doc-format.md`, *Lanes*)), post the harvest-notes comment, and send
    the merge report with both SHAs, the latitude line, the PR's **Decisions
    taken on my recommendation** entries, the UAT handoff and, last, its

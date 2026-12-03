@@ -36,7 +36,7 @@ workstream whose UAT run found it, or nothing when David asked in chat
   came before a round's assessments asks him nothing.
 - **The close-out bar is met** (CLAUDE.md's *Close-out*, all three items) →
   the ready bar is met and **I merge it myself per CLAUDE.md's close-out
-  contract** — re-verify live state, squash-merge, check and sync the Repl,
+  contract** — re-verify live state, squash-merge, sync the Repl,
   verify, report — so `stage:merge` is normally a moment, not a resting
   state. A guardrail- or authority-widening PR merges the same way, with the
   latitude it grants named in the report. The PRs that do not are the ones

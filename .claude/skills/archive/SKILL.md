@@ -170,7 +170,7 @@ interaction rule 6): a finished session with nothing startable is one he
 directs next, and the one-minute archiving wake Step 3 arms is the
 session's end, not work scheduled after it. A *hand off* verdict runs the `handoff` skill, which starts
 the new session itself and rings nothing here — the new session's Astra
-sign-in rings him from there — and ends on a 🛑 banner only where it could
+sign-in, where it owes one, rings him from there — and ends on a 🛑 banner only where it could
 not start one and he must paste the prompt (the `handoff` skill, Steps 5–6).
 
 ## What this skill does not do

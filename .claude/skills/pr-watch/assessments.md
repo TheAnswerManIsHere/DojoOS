@@ -196,7 +196,8 @@ findings, before anything is written for them.
       rule; a build report David asks for carries it, and it asks David for nothing
       (`claude-core.md`, *Shared judgement* item 6).
 
-   **Sign-in is the session's first action** (`claude-core.md`, *Astra*); a
+   **Sign-in is the first action of a session that can reach a round**
+   (`claude-core.md`, *Astra*); a
    dispatch only re-checks it, so a restarted container is caught before a
    round starts rather than mid-round. `$CODEX_BIN login status` decides; the
    steps are in `claude-core.md`'s *Astra* section, and the device code

@@ -450,7 +450,10 @@ relief valve, not the memory.
 
 - **`/handoff`** moves a session's live state to a new session only when the
   context actually needs to move; it decides first and stops when the answer
-  is no. When yes, it starts the new session itself (`create_session`),
+  is no. **A merge with more approved work after it is where I ask**: past
+  about 350k tokens of context, or where the next increment would run into
+  the harness's compaction, the next increment starts in a new session
+  (`handoff`, Step 1) — never mid-loop. When yes, it starts the new session itself (`create_session`),
   pasting only where it cannot (`handoff`, Step 5). Main loop, never a
   subagent. It never names a working-tree file as a resume point: a file the
   next session needs is pushed, or quoted into the issue, first (`handoff`,
@@ -1020,12 +1023,13 @@ each step's mechanics, and each step binds whether or not it is loaded:**
 1. **Re-verify live PR state immediately before merging** — a fresh
    `pull_request_read`, not cached green. If anything moved, re-work the bar.
 2. **Squash-merge.** Every merge in this repo, whoever clicks it.
-3. **Check the Repl for commits of its own, then trigger a fast-forward-only
-   sync and verify** the checked-out SHA **and** a clean worktree — neither
-   check substitutes for the other. **Every merge, with no exception
+3. **Trigger a fast-forward-only sync of the Repl, then verify** the
+   checked-out SHA **and** a clean worktree — neither check substitutes for
+   the other — **and read whether the Repl holds commits of its own**, which
+   a fast-forward never overwrites. **Every merge, with no exception
    I reason my way into.**
 4. **Execute the PR's Post-merge verification section** through the
-   connector, when it has content.
+   connector, when it has content — in the same request as the sync.
 5. **Post the harvest-notes comment** on the workstream issue (production-phase
    product PRs; a prototype-phase PR and a display-fix PR post none).
 6. **Merge report to David.** **Nothing of mine
@@ -1247,7 +1251,7 @@ timeout that loses a long answer — is
 any `publish_app` and before a connector question longer than a few lines;
 this repo's Repl configuration is
 [`replit-environment.md`](../../docs/ai-context/replit-environment.md); the
-close-out mechanics are the `pr-docs` skill:
+close-out mechanics are the `close-out` skill:
 
 - **Every Agent request bills at the mode of the last message David typed in
   that Repl's Agent chat**, and I cannot see the mode. `list_app_files` and
@@ -1282,8 +1286,9 @@ close-out mechanics are the `pr-docs` skill:
   feature.
 - **`ask_question` reads, `update_app_using_prompt` acts**, and a `busy`
   reply was dropped: wait two to three minutes before re-asking
-  (`replit-platform.md`, *Working through the connector*). A post-merge
-  verification run is the two-call sequence in the `close-out` skill, and a
+  (`replit-platform.md`, *Working through the connector*). The close-out
+  sync and its post-merge verification are one request and one question,
+  in the `close-out` skill, and a
   paid AI step goes in a separate request that names its paid calls and
   worst-case cost as the only thing it may do beyond reading
   (`uat-doc-format.md`, *Lanes*).
@@ -1306,10 +1311,21 @@ Astra's assessment is one of two, beside the Fable assessor's. **Two live
 instructions that contradict each other means either can fire**, so an
 obsolete description is a defect, not archaeology.
 
-- **Sign-in comes first, every session, and it is David's phone step** — the
-  first thing a session does, in any repo, before any other work; not
-  deferred to the first loop that needs it, and not skipped because the work
-  looks like it needs no review. **The first turn's shape:** start the
+- **Sign-in comes first in every session whose work can reach an Astra
+  review, and it is David's phone step** (David, 2026-12-03). Three kinds of
+  work can: a plan loop (a prototype's first version included); a pull
+  request in the standard loop — a production-phase feature, a bugfix,
+  internal tooling; and a Documentation pull request. In such a session it is
+  the first thing done, in any repo, before any other work, and never
+  deferred to the first loop that needs it: a findings round can land while
+  he is asleep. **A session whose work cannot reach one asks for none**: a
+  Trivial, sync or phase-registry pull request, a later prototype version
+  with no loop, a UAT run, and a session that only talks, reports status,
+  ranks what is next, starts other sessions, hands off or archives. **A
+  session whose kind is not known when it opens asks in the turn it becomes
+  known** — the go-ahead or scope approval that makes it one of the three —
+  while he is there. A session another session starts is told its kind in
+  its prompt (the `handoff` skill, Step 5). **The first turn's shape:** start the
   detached login, then a background command that exits when `login status`
   succeeds or the code's fifteen minutes run out (a background command's exit
   is a wake; the detached login's is not), then the ask as the turn's last

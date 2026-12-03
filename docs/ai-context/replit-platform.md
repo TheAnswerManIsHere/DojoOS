@@ -493,7 +493,8 @@ boundaries are `claude-core.md`, *Connectors → Replit*.
   minutes, then re-ask (an immediate resend only bounces). `"updating"` is not
   busy: re-invoking opens a new agent turn. Ask it to **run named commands and
   report output** (quotable evidence), not how something works.
-- **A post-merge verification run is a two-call sequence**: kick it off with
+- **A post-merge verification run is a two-call sequence** (at close-out it
+  rides the sync's request: the `close-out` skill, steps 3 and 4): kick it off with
   `update_app_using_prompt` carrying the checks and an explicit read-only
   instruction, wait a few minutes, then `ask_question` for the results. A
   paid AI step — proceeding under the paid-run rule, or past one of its stops

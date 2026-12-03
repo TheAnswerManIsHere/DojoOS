@@ -371,9 +371,10 @@ and one that cannot edit what it is discussing.
 ## When Astra cannot run
 
 **Sign-in is per session and never stored.** The script exits **2** when there
-is none, with the device-code instructions and without running anything. The
-session's first action already asked for one (`claude-core.md`, *Astra*: sign-in
-is the first thing every session does); a loop that still finds
+is none, with the device-code instructions and without running anything. A
+session that knew it would plan asked for one as its first action, and one
+that became a planning session asked in that turn (`claude-core.md`, *Astra*);
+a loop that still finds
 none — a restarted container, an unanswered code — gets one before the loop
 starts, not mid-exchange:
 
