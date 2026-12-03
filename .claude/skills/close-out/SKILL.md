@@ -1,6 +1,6 @@
 ---
 name: close-out
-description: Close out a pull request — load immediately before merging any PR, and follow it through everything the merge owes afterwards. Holds the mechanics of the contract's close-out sequence — the last reads before the merge (what counts as a Codex review having returned, the two things no gate proves), the squash-merge, checking the Repl for its own commits and syncing it, running the Post-merge verification section through the Replit connector, the harvest-notes comment, and the merge report's contents. Nicknamed Devon, after the man who debriefs every mission. NOT the review loop before the merge (that is `pr-watch`) and NOT the fleet sync (`sync-fleet`).
+description: Close out a pull request — load immediately before merging any PR, and follow it through everything the merge owes afterwards. Holds the mechanics of the contract's close-out sequence — the last reads before the merge (what counts as a Codex review having returned, the two things no gate proves), the squash-merge, syncing the Repl and running the Post-merge verification section through the Replit connector in one request, reading whether the Repl holds commits of its own, the harvest-notes comment, and the merge report's contents. Nicknamed Devon, after the man who debriefs every mission. NOT the review loop before the merge (that is `pr-watch`) and NOT the fleet sync (`sync-fleet`).
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -38,22 +38,29 @@ skill is the mechanics of each step. The contract governs on any conflict.
 1. **Re-verify live PR state immediately before merging** — a fresh
    `pull_request_read`, not cached green. If anything moved, re-work the bar.
 2. **Squash-merge.** Every merge in this repo, whoever clicks it.
-3. **Check the Repl, then trigger its sync.** First one read-only
-   `ask_question` for `git fetch` and `git status -sb`: a Repl `main`
-   **ahead** of GitHub's, alone or diverged, holds commits made in the Repl,
-   which are moved to a pushed branch and the Repl's `main` realigned first
-   (*This environment's git constraints*), never synced over. Then trigger a
-   fast-forward-only sync, wait ~15 seconds, and verify via one `ask_question`
-   that the checked-out SHA matches the new `main` commit **and** the worktree
-   is clean — neither check substitutes for the other. Still **behind** means
-   it hasn't landed: retry at ~15-second intervals up to 4 tries, then report
-   a sync problem. **Every merge, with no exception I reason my way into** —
-   not "the project is paused", "no product surface", or "the Repl will pick
-   it up anyway": drift is the sum of those judgements, and an unneeded sync
-   costs nothing.
-4. **Execute the PR's Post-merge verification section** through the connector
-   (the two-call sequence below, read-only scoping stated), when it has
-   content. A step that would start a paid AI run is not read-only and runs
+3. **Sync the Repl and run the verification in one request, then read the
+   result in one question** (David, 2026-12-03; the two-call sequence below).
+   The request is a fast-forward-only sync, which cannot overwrite a commit
+   made in the Repl: a Repl `main` ahead of GitHub's is left as it is, and a
+   diverged one refuses. So no read comes before it. The one `ask_question`
+   afterwards reads `git status -sb` and the checked-out SHA: the SHA
+   matches the new `main` commit **and** the worktree is clean — neither
+   check substitutes for the other. **Ahead or diverged** means the Repl
+   holds commits made in it, which are moved to a pushed branch and the
+   Repl's `main` realigned (*This environment's git constraints*), and the
+   sync and step 4 run again. Still **behind** means it hasn't landed: re-ask
+   at ~15-second intervals up to 4 tries, then report a sync problem.
+   **Every merge, with no exception I reason my way into** — not "the
+   project is paused", "no product surface", or "the Repl will pick it up
+   anyway": drift is the sum of those judgements, and an unneeded sync costs
+   nothing. **The Repl's `replId` is read from the consumer's
+   `replit-environment.md`**, never searched for; where that file does not
+   carry it, I resolve it once and add it there in my next pull request.
+4. **Execute the PR's Post-merge verification section** in that same request,
+   after the sync (read-only scoping stated), when it has content; the same
+   question reads its results. Checks that ran on a head the sync did not
+   reach did not run, and go again once it has. A step that would start a
+   paid AI run is not read-only and runs
    under David's paid-run rule: a ceiling set before it starts, and a stop
    for him at a $10 worst case in a run, $10 across a task, or past $100 in the month
    (`uat-doc-format.md`, *Lanes*).
@@ -88,9 +95,13 @@ skill is the mechanics of each step. The contract governs on any conflict.
   minutes, then re-ask (an immediate resend only bounces). `"updating"` is not
   busy: re-invoking opens a new agent turn. Ask it to **run named commands and
   report output** (quotable evidence), not how something works.
-- **A post-merge verification run is a two-call sequence**: kick it off with
-  `update_app_using_prompt` carrying the checks and an explicit read-only
-  instruction, wait a few minutes, then `ask_question` for the results. A
+- **Close-out's connector work is a two-call sequence**: one
+  `update_app_using_prompt` carrying the fast-forward-only sync, then the
+  PR's checks with an explicit read-only instruction for them; wait (about
+  15 seconds for a sync alone, a few minutes with checks); then one
+  `ask_question` for `git status -sb`, the checked-out SHA and each check's
+  output. A long check list is read in more than one short question
+  (`replit-platform.md`, *The connector*: a reply past 60 seconds is lost). A
   paid AI step — proceeding under the paid-run rule, or past one of its stops
   on his go-ahead — goes in a separate request that names its paid calls and
   worst-case cost, its ceiling, as the only

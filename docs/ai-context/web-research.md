@@ -48,9 +48,9 @@ API key does; the API is metered separately. OpenAI documents seeding
 `auth.json` onto headless runners, so persistence was available and was
 declined on purpose: the bundle is the whole ChatGPT account, uncapped, and
 the harness classifier refuses to write it out for hand-off, which is the rule
-working. Every session asks for the thirty-second phone step as its first
-action, in any repo, before any other work (David, 2026-10-29; `claude-core.md`,
-*Astra*), as a 🛑 with a push notification, and one that later finds the
+working. Which sessions ask for the thirty-second phone step, and when, is
+`claude-core.md`, *Astra* (David, 2026-10-29 and 2026-12-03); the ask is a 🛑
+with a push notification, and a session that later finds the
 sign-in gone — a restarted container — asks again; neither looks for a stored
 copy.
 
