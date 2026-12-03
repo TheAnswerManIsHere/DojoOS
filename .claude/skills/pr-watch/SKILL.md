@@ -31,7 +31,9 @@ classes and a phase that leave the loop*). I still subscribe to them (step
 1) — except the phase's registry PRs, top of this file — and every Codex
 thread is still resolved, because the ruleset requires it.
 
-- **Trivial**, declared by David alone: no review requested of anyone. Read
+- **Trivial**, declared by David alone — save a display fix he asked for,
+  which I classify against the test in `working-modes.md`, *The display fix*,
+  and which is Trivial by his standing declaration: no review requested of anyone. Read
   Codex's automatic pass for a P1 only; a P1 I judge and report — fixed in a
   named commit, or merged with the reason in the merge report — except on a
   phase registry PR, where the pass is read for nothing, P1s included
@@ -40,8 +42,8 @@ thread is still resolved, because the ruleset requires it.
   (`working-modes.md`, *Trivial*; the `sync-fleet` skill). Its body carries
   `Review class: trivial` or `Review class: sync` on a line of its own, or
   the review gate fails it (`claude-core.md`, *Shared judgement on a review
-  round*). Resolve each thread with one line citing his ruling, then merge on
-  green CI.
+  round*). Resolve each thread with one line citing his ruling — for a
+  display fix, the standing declaration — then merge on green CI.
 - **Documentation**: one pass, `review-proxy.mjs --documentation --round 1`,
   with the Fable assessor dispatched on the same package (`--prompt-only
   --source fable`). Wait for Codex's automatic pass first — its review-summary

@@ -18,7 +18,9 @@ of this file, or one of David's display-only Replit tweaks, which carries no
 issue by design and is its own record (`agents-core.md`, *Workstream
 tracking*), so it has no labels to keep, or a sync PR delivering KITT's
 payload, which delivers fleet machinery rather than a workstream (the
-`sync-fleet` skill)):
+`sync-fleet` skill), or a display-fix PR, which carries `Refs #N` for the
+workstream whose UAT run found it, or nothing when David asked in chat
+(`working-modes.md`, *The display fix*)):
 
 - **PR opens / round 1 triggers** → `stage:code-review`, `waiting:codex` — on
   a Documentation-class PR too, while its one pass waits for Codex's

@@ -5,7 +5,36 @@
 Part of the `uat` skill ([`SKILL.md`](SKILL.md)), its section 4, moved here whole.
 Read it the moment a step is not a clean pass.
 
-## 4. When a step fails — file it now, then ask
+## 4. When a step fails — a display fix, or file it now, then ask
+
+**First: is the whole complaint how the screen looks or reads?** When what
+David reports is that the words should be different, a section should sit
+higher or lower, one element should look different, a static image should be
+another one or gone, or a fixed link should go somewhere else, this is a
+candidate **display fix** (Turbo Boost:
+[`working-modes.md`](../../../docs/ai-context/working-modes.md#two-classes-outside-the-review-loop-trivial-and-documentation-david-2026-09-25),
+*The display fix* — the six types, the five lines, and the neighbours that
+do not qualify), and nothing below runs for it yet:
+
+- **Record the step** as Fail with `display fix: <what he asked for>` — for
+  text, `"<old>" → "<new>"` — and carry on with the run; no issue, no
+  `Blocked by:`, no new session.
+- **When the other steps are done, before the verdict is rolled up, or at
+  a pause, write every recorded display fix on one branch** off current `origin/main` and read the five lines against the
+  finished diff. Finding the element is not diagnosis; anything more than
+  finding it is, and means the test has already failed.
+- **A move or a restyle is opened in a browser at phone and desktop width**
+  before it ships ([`lanes.md`](lanes.md), *Where the browser automation lives*).
+- **Each change that passes ships in the run's one display-fix PR**
+  (`Review class: trivial`, his declaration quoted, each change listed with
+  its step ID), merged and synced under the Trivial rule. Then I ask him to
+  look at those steps again, and the record takes the new verdicts
+  ([`run-record.md`](run-record.md), the roll-up).
+- **A change that fails any line, or that I am unsure of, comes out of the
+  branch** and goes through intake below as the bug it is, with the line it
+  failed in the report.
+
+Everything else is a bug:
 
 A bugfix session starts immediately — I start it (item 6 below). My job is
 to make sure the report that session inherits is a real one and that the
@@ -68,7 +97,7 @@ work it out. **A pause is a stop: tear the setup down first** (section 2),
 and record what's owed on resume.
 
 **Never diagnose the bug inside the UAT session.** Not even when the cause
-looks obvious. Diagnosis belongs to the bugfix session with a real branch
+looks obvious. (A display fix is not an exception: it has no cause to find.) Diagnosis belongs to the bugfix session with a real branch
 and a real review; guessing at it here spends his testing time and produces
 a root cause nobody reviewed.
 

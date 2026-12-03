@@ -28,7 +28,9 @@ Code review → Merge → Test run → 🛑 UAT → Close-out → Done
 
 Bug-fixing mode (`/bugfix`) branches straight from Discovery to Coding,
 skipping Planning and Plan approval — it still lands in Code review, Merge,
-Test run, and UAT like everything else. A feature David has declared
+Test run, and UAT like everything else. A display fix David asked for has
+no workstream and none of these stages ([`working-modes.md`](working-modes.md#two-classes-outside-the-review-loop-trivial-and-documentation-david-2026-09-25),
+*The display fix*). A feature David has declared
 prototype phase runs Discovery, Planning and Plan approval for its first
 version, then enters Coding and stays there, alternating between his
 feedback and the next version, with no Code review, Test run or UAT until
@@ -261,6 +263,12 @@ from prose several lines later, or match an example inside a quoted plan.
 
 ## When UAT finds a bug: the descent stack
 
+**A display fix is not a bug and never enters this stack**: a change to how
+one screen looks or reads that passes the test in
+[`working-modes.md`](working-modes.md#two-classes-outside-the-review-loop-trivial-and-documentation-david-2026-09-25),
+*The display fix*, is written by the session running the UAT, with no issue
+and no `Blocked by:`. Everything below is for what fails that test.
+
 This is the shape David hits most often, and the one this whole system
 exists to survive: he starts UAT on a merged feature, hits an error, and
 the error turns out to be a real bug — sometimes a small one, sometimes an
@@ -466,7 +474,9 @@ decision (*Promotion is a real operation*, above; the rule is
 The one-line registry PRs the phase uses — at the start under the branch
 regime, at the flip, at abandonment — say `Refs #N` and own no lifecycle,
 and so does a sync PR delivering KITT's payload, which carries no
-`Workstream:` line (the `sync-fleet` skill); each carries its `Review class:`
+`Workstream:` line (the `sync-fleet` skill), and a display-fix PR, which
+says `Refs #N` for the workstream whose UAT run found it and nothing when
+he asked in chat; each carries its `Review class:`
 line instead (`working-modes.md`, *Trivial*; the gate's rule is `claude-core.md`,
 *Shared judgement on a review round*). Where none is owed, nothing remains for anyone to
 verify after the close-out sync, so the issue closes then. (David, 2026-09-25. Before this,

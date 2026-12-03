@@ -66,7 +66,7 @@ phase, prototype or production, declared per feature in this repo's
 `docs/ai-context/overlay-declarations.md`** (David, 2026-09-26): a change
 touching only prototype-phase features is outside the code-review loop
 (its first version still runs the planning loop), and a change touching any
-production-phase feature is in the standard loop for the whole PR. The rule is working-modes.md, *The prototype phase, per feature*.
+production-phase feature is in the standard loop for the whole PR, unless it is a class outside that loop (working-modes.md, *Two classes outside the review loop*, which holds the display fix David asked for). The rule is working-modes.md, *The prototype phase, per feature*.
 
 **End-of-feature documentation.** Follow
 [`docs/ai-context/documentation-workflow.md`](../../docs/ai-context/documentation-workflow.md).
@@ -84,7 +84,7 @@ batch.
 **Workstream tracking.** Every unit of work — feature, bugfix, ad-hoc doc
 harvest (the batched harvest at `/maintenance` has none of its own) —
 has a GitHub issue as its spine, tracked on a private Project board and kept
-current via `stage:`/`waiting:`/`mode:` labels — with **three** exceptions.
+current via `stage:`/`waiting:`/`mode:` labels — with **four** exceptions.
 *Sensitive/disclosure-carve-out work* never becomes a public issue and is a
 private draft Project item instead — or, where it turned sensitive after its
 issue opened, keeps that issue with sanitized tracking only
@@ -98,7 +98,11 @@ opens the PR from there, never dropping it unless David says to. What reviewing 
 an issue like anything else. *A sync PR*, delivering KITT's payload to a
 consumer, carries no issue either: it delivers fleet machinery rather than a
 workstream, and is Trivial by David's standing declaration
-([`working-modes.md`](../../docs/ai-context/working-modes.md), *Trivial*). Read
+([`working-modes.md`](../../docs/ai-context/working-modes.md), *Trivial*). *A
+display-fix PR* — a change David asked for to how one screen looks or reads,
+Trivial by his standing declaration (the same section, *The display fix*) —
+carries none: its PR is its record, with `Refs #N` for the workstream whose
+UAT run found it. Read
 [`docs/ai-context/workstream-tracking.md`](../../docs/ai-context/workstream-tracking.md)
 before opening or reviewing a PR — it covers the label conventions and what
 must never happen (e.g. `Closes #N` for the PR's own workstream, which would

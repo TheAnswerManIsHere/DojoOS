@@ -406,7 +406,8 @@ the same non-issue twice.
 ## What the format deliberately does not have
 
 - **No bug-report template.** `/uat` files the bug during the run, with the
-  evidence in front of it. A template was for reading the script alone.
+  evidence in front of it (or writes the fix itself, when it is a display
+  fix: `working-modes.md`, *The display fix*). A template was for reading the script alone.
 - **No "if something's wrong" section.** Same reason.
 - **No timings, no "~4 min" annotations.** They were always guesses and they
   age badly.
@@ -452,7 +453,7 @@ a pull request event has no body and passes, saying so; a run with no
 source at all refuses, since a guard that reports success having evaluated
 nothing is the worst available failure. A body with no `## UAT` section
 passes: whether one is owed is `pr-docs`' and `pr-watch`'s judgement, and
-a docs PR, a Tier A fix and a prototype-phase PR all owe none. **The
+a docs PR, a Tier A fix, a display-fix PR and a prototype-phase PR all owe none. **The
 consumer's workflow lists `edited` among its `pull_request` trigger types**,
 so an edit to the body after the last push re-runs the guard on the head
 that would merge; without it the guard's last verdict is the body as of the

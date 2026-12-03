@@ -71,7 +71,9 @@ standing guidance (2026-07-21): **be brave.** Concretely, this lowers the bar on
   real to lose.
 - **This is NOT license to skip correctness.** The thing being built must
   actually work and be tested — David's UAT still checks real behavior, and the
-  bot reviewers still check the diff — for a feature in production phase; one
+  bot reviewers still check the diff (a display fix he asked for excepted,
+  which his own look verifies: `working-modes.md`, *The display fix*) — for a
+  feature in production phase; one
   David has declared prototype phase has neither his UAT nor the review by his
   declaration, and still proves each version works through its machine lanes,
   scaled
@@ -533,7 +535,7 @@ deliberate backfill if closing the gap immediately matters, and a backfill is
 migration-shaped work (see
 [`known-failure-patterns.md`](./known-failure-patterns.md#migrationbackfill-blind-spots)
 and [`../engineering/migrations-and-backfills.md`](../engineering/migrations-and-backfills.md)),
-not a drive-by expansion of the display fix. **Overhype:** the Facts admin's
+not a drive-by expansion of the read-time repair. **Overhype:** the Facts admin's
 Enrichment Version History panel rendered `factEnrichmentVersionsTable.createdBy`
 (a raw admin user id) directly; fixed by joining `usersTable` at read time. The
 Enrichment Editor's "Last edited by" line rendered
