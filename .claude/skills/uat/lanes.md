@@ -124,7 +124,8 @@ Read it before settling the first machine-lane step of a run.
 
 Each gets the same four statuses as a human step, with its evidence in the
 record. A machine-lane step that fails is a failure like any other: section 4
-applies, and I file it before he sees the first human step. **He sees the
+applies, and I file it before he sees the first human step (never as a
+display fix: he has not asked for a change). **He sees the
 machine block, then only the human steps that are judgement** — a `human`
 label over a screen fact went into the machine block, above — so the
 preview says both counts ("9 machine-lane checks — 7 settled at merge and

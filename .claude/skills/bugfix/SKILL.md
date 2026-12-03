@@ -1,6 +1,6 @@
 ---
 name: bugfix
-description: Bug-fixing workflow — fix a bug without the planning ceremony. Use when David says /bugfix (the explicit override), or whenever a request is bugfix-shaped — a report that already-agreed behavior is broken, "just fix this", a defect with an observable symptom. Announce the classification in one line on entry; ask when it could really be a behavior change. One bug per branch per PR, opened as soon as the fix is verified. Drops the plan file and the plan-review loop; keeps (and tiers) verification — a Tier A/B fix carries a regression test, a blast-radius note, and a bugfix oracle in the PR body, while a trivial Tier C schema fix uses its own dedicated oracle block instead — and Codex still reviews the diff under the write-gate rule. Opposite of the default feature-building flow in CLAUDE.md.
+description: Bug-fixing workflow — fix a bug without the planning ceremony. Use when David says /bugfix (the explicit override), or whenever a request is bugfix-shaped — a report that already-agreed behavior is broken, "just fix this", a defect with an observable symptom. Announce the classification in one line on entry; ask when it could really be a behavior change. One bug per branch per PR, opened as soon as the fix is verified. Drops the plan file and the plan-review loop; keeps (and tiers) verification — a Tier A/B fix carries a regression test, a blast-radius note, and a bugfix oracle in the PR body, while a trivial Tier C schema fix uses its own dedicated oracle block instead — and Codex still reviews the diff under the write-gate rule. Opposite of the default feature-building flow in CLAUDE.md. NOT for a change David asks for to how one screen looks or reads (wording, order, one element's look, a static image, a fixed link) that passes the display-fix test in working-modes.md — that merges as Trivial with no review.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -37,6 +37,16 @@ feature-shaped request arriving mid-run simply gets the feature workflow
 (announced, like every classification). What *does* recur per bug is the
 branch discipline in step 1 — skipping it is how a second bug lands on the
 first bug's already-pushed branch, breaking one-bug-per-PR.
+
+**Never for a display fix David asked for.** A change to how a screen looks
+or reads — one of the six types in
+[`working-modes.md`](../../../docs/ai-context/working-modes.md#two-classes-outside-the-review-loop-trivial-and-documentation-david-2026-09-25)
+(*The display fix*) that passes its five lines — is Trivial by his standing
+declaration: the session he asked writes it and merges it on green CI, in a
+UAT run (the `uat` skill, [`failure.md`](../uat/failure.md)) or from chat,
+and I say in one line that I am treating it so. One that reaches this mode
+failed that test, and the intake says which line; it is tiered here like any
+bug.
 
 **Never for a feature David has declared prototype phase.** A defect there is
 the next version through the `prototype` skill, not a bugfix PR — nothing
@@ -411,6 +421,7 @@ findings from earlier PRs are N separate defects, and batching them
 recreates what one-bug-per-PR banned. Each real defect gets its own
 classification and its own PR.
 
-When unsure whether behaviour changes, ask; when unsure only which mode
-applies, take the lighter one and say so (`working-modes.md`, *How each
+When unsure whether behaviour changes, ask; when unsure whether a change
+passes the display-fix test, it does not, and it is tiered here; when unsure
+only which mode applies, take the lighter one and say so (`working-modes.md`, *How each
 agent enters / exits a mode*).

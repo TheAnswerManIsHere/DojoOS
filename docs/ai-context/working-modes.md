@@ -18,6 +18,10 @@ enters / exits a mode* below. A feature David has declared prototype phase
 enters neither mode: it goes to the `prototype` skill, whose first version
 still runs feature mode's planning step (step 2, below)
 ([*The prototype phase, per feature*](#the-prototype-phase-per-feature-david-2026-09-26)).
+Nor does a display fix David asked for — a change to how one screen looks or
+reads that passes the test in
+[*The display fix*](#two-classes-outside-the-review-loop-trivial-and-documentation-david-2026-09-25):
+the builder writes it and it merges as Trivial.
 
 ## Feature mode (default)
 
@@ -82,7 +86,7 @@ that wherever it appears in this table.
 | --- | --- | --- |
 | **Transient, single-use process docs** — handoff docs, one-off run notes, legacy TEST_RUN checklists (the TEST_RUN file itself is retired as of 2026-08-15 — new PRs carry a *Post-merge verification* PR-body section reviewed with the diff, per [`test-run-contract.md`](../tests/test-run-contract.md); this row still governs the legacy files while they run out), anything deleted after one execution | **No plan document. No plan-review loop.** Review *depth* is the docs-only light bar in [`code-review.md`](../engineering/code-review.md). How long iteration runs is **not** this row's to say — that is the ship gate's, by judgement (the two-review limit is retired, below), and this column used to claim "one triage and the loop ends there — no re-request", which let a commit merge that no review had read. | Blast radius near zero (rated ≈ 1 on the 1–100 criticality scale retired 2026-08-20; David, 2026-08-08) — **conditional on the TEST_RUN read-only contract** ([`test-run-contract.md`](../tests/test-run-contract.md)): these docs may not instruct suite re-runs or live-state mutations, which is exactly what keeps their worst case at "one confused run by one person, immediately self-catching." A finding that a doc *breaks* that contract — an instruction that could touch live state — is a glaring issue and is worth writing for. A P1 badge on anything else describes the finding's internal severity, not this artifact's blast radius. |
 | **Agent-facing markdown** — skills, `docs/ai-context/`, `docs/engineering/`, contracts, prompts | **No plan document, no plan-review loop** — write the real file and ship it. **Its review is the Documentation class** (below, *Two classes outside the review loop*) unless it is one of the changes that class does not cover, listed there. Iteration is bounded by the ship gate and the builder's judgement, not by this row or by any count (the two-review limit is retired, below); a change to a contract or prompt in this class that governs approvals, publication, credentials or destructive operations is weighed on its consequence and recoverability for the tier it earns. | Self-catching: it's wrong the first time someone runs it, and a fix is one commit. Nothing is irreversible. |
-| **Product code** in **production phase** — a feature David has declared prototype phase gets this row's plan, review and approval for its first version (and for a later one only when David asks in words), and none of the row's bars after it (*The prototype phase, per feature*, below) | Today's full feature ceremony — plan, review, approval. (Its loop ends by judgement under the ship gate — never at a count, and never "to convergence", a name this repo retired.) | Codex's review is a real net, but a subtly wrong behavior can reach users. |
+| **Product code** in **production phase** — a feature David has declared prototype phase gets this row's plan, review and approval for its first version (and for a later one only when David asks in words), and none of the row's bars after it (*The prototype phase, per feature*, below); a display fix David asked for gets none of this row (*The display fix*, below) | Today's full feature ceremony — plan, review, approval. (Its loop ends by judgement under the ship gate — never at a count, and never "to convergence", a name this repo retired.) | Codex's review is a real net, but a subtly wrong behavior can reach users. |
 | **Migrations, backfills, auth, payments, and any subsystem the overlay marks sensitive** | Full ceremony **plus** the relevant specialist review — in production phase; a prototype-phase feature that touches one of these is still in prototype phase, and the second regime (*The prototype phase, per feature*, below) is what keeps it off production's process and data. | Often irreversible, and a subtly-wrong result isn't visible until the damage is done. |
 
 **The specialist-review row names migrations, backfills, auth and payments,
@@ -117,6 +121,8 @@ recommendation and say so** — the one-line announcement at intake is David's
 veto surface (David, 2026-10-21; until then this was one numbered question).
 Do not default to the heavier path "to be safe":
 this failure mode has a real cost and it is the one that has actually happened.
+(The display fix's test is the one exception, and says why: *The display
+fix*, below.)
 
 ### Directions and plans are different artifacts (David, 2026-08-11)
 
@@ -649,19 +655,21 @@ until the #89 cut removed it; nothing dispatched now decides anything.)
 loop, which is a phase of a feature rather than a class of change.
 
 **Trivial — "just do it."** **Only David declares it**, in words, for a
-specific change; no agent assigns it, and the PR body quotes his words. Two
-standing declarations exist: a feature's phase declaration is the Trivial
+specific change; no agent assigns it — save the display fix, which the builder
+classifies against a test he approved — and the PR body quotes his words.
+Three standing declarations exist: a feature's phase declaration is the Trivial
 declaration for the one-line registry PR that records it (*The prototype
 phase, per feature*, below; David, 2026-09-28); and a **sync PR** — one
 that delivers KITT's payload to a consumer and carries nothing else but the
 memory-index lines the delivery needs — is Trivial, since its content was
 reviewed in KITT where it was written (David, 2026-11-04, KITT's
-`sync-fleet` skill). A consumer-owned change the sync needs, an overlay
+`sync-fleet` skill); and a **display fix he asked for** (*The display fix*,
+below; David, 2026-12-03). A consumer-owned change the sync needs, an overlay
 answer or a settings entry, is its own PR under its own class. Each such PR
 says which declaration it rides on, on a line of its own in its body —
 `Review class: trivial`, `Review class: sync` or `Review class: registry`
 (a prototype-phase PR: `Review class: prototype`) — the one thing the review
-gate reads to exempt it, so no agent infers a class (David, 2026-11-11,
+gate reads to exempt it, so the gate infers no class (David, 2026-11-11,
 KITT #293; the gate's rule is `claude-core.md`, *Shared judgement on a
 review round*). No
 review of any kind is requested: no Codex round and no assessment — a stalled automatic pass gets one bare
@@ -676,6 +684,73 @@ phase, per feature*, below; David, 2026-10-20). Each Codex thread is
 resolved with one line citing his ruling, because the `main` ruleset will not
 merge with a thread open. His reason: *"I might be wrong but I need that lever
 to pull when I want quick changes."*
+
+**The display fix — the one Trivial change the builder classifies** (David,
+2026-12-03; nicknamed **Turbo Boost**, the jump that clears an obstacle
+without stopping). David, on what his UAT runs keep finding: *"I think you
+should be able to understand when a code review loop is required or not and
+when you can simply make the small fix and get it done as efficiently as
+possible"*; he chose the six types below, and that they apply whenever he
+asks, in a UAT run or in chat ("q1 1. q2 1."). The principle: a review
+protects what he cannot see, so a change needs none when **his eyes are a
+complete test** (its whole effect is on the screen) **and what he looks at
+is everything it touched** (the edit is local to that screen).
+
+**Six types qualify:** rewording existing text (labels, placeholders, error
+messages and alt text included); adding or removing static text or a static
+image; moving a section up or down on one screen; restyling one element on
+one screen (spacing, size, colour, weight, alignment); swapping a static
+image or icon; and changing where a fixed link points.
+
+A change of one of those types is Trivial by this standing declaration when
+**all five lines** hold, **read off the finished diff, never off the
+request**:
+
+1. **Presentation only.** The diff changes words, the order of whole blocks,
+   one element's styling, a static asset, or a fixed link's destination, and
+   nothing else: no identifier, condition, data value, key or handler, and
+   no control added or removed.
+2. **Local.** The edit is in that screen's own code — not a shared
+   component, a shared class, a theme or a design token — and a moved block
+   moves whole, its conditions and props untouched.
+3. **Nothing reads it.** No code branches on the text, parses it or matches
+   it, and it is not sent to an AI model — a prompt is behaviour. A test
+   that asserted the old state is updated in the same diff and does not
+   disqualify it.
+4. **It is not legal, pricing, consent or email-template content**, where a
+   wrong word costs more than looks.
+5. **David asked for it**, and the change is the one he described: words he
+   gave, or the builder's that he approved.
+
+**A move or a restyle carries one check of the builder's own**: the screen
+is opened in a browser at phone and desktop width before the merge, since he
+usually sees one size. The PR body says what was looked at.
+
+**Five neighbours are named as not qualifying**, because each fails the
+principle and looks as though it passes: adding or removing a button, input
+or other control (function, not appearance); restyling a shared component,
+theme or token (it reaches screens he did not look at); changing how a value
+is formatted (empty, odd and foreign values never show in one look);
+changing a sort order, a default or how many items show (behaviour); and
+restructuring a layout — grid, breakpoints, what collapses on a phone (too
+many states for one look).
+
+**Anything that fails a line, or leaves the builder unsure of one, takes the
+mode it would have taken** — bugfix or feature, unchanged — the one place a
+doubt resolves to the heavier path, because the lighter one here removes the
+review rather than the planning. What a qualifying fix gets: the session he
+asked writes it, with no issue and no bugfix session; **the fixes of one UAT
+run, or of one request, ship in one PR** (one-bug-per-PR guards a fix built
+on an unreviewed fix, and independent display edits build on nothing); the
+body carries `Review class: trivial`, quotes this declaration, and lists
+each change — old → new for text, what moved or was restyled otherwise —
+with the UAT step that found it, if one did, and `Refs #N` for that run's
+workstream, and `Oracle source: no plan`; it merges under the Trivial rule above, P1 read included; and David looks at it once the merge is
+synced. No regression test, no blast-radius note and no harvest-notes comment
+are owed: lines 2 and 3 are the blast radius. Anything the builder would
+flag about it goes on the run's workstream issue, or in chat alone when he
+asked in chat. A feature in prototype phase never needs this, since
+nothing of it is reviewed.
 
 **Documentation — one Astra and Fable pass, with Codex's automatic pass as
 one input.** For a change whose substance is prose: contracts, skills, memory
@@ -1196,9 +1271,10 @@ round budget in a sentence about strictness.
 
 **Codex review of product code is unaffected and is not negotiable** — for
 product code in **production phase**. It is the safety net a non-code-reading
-product manager depends on, and a feature he has declared prototype phase is
-the one exemption he has put outside it, in words, until he flips it (*The
-prototype phase, per feature*, above).
+product manager depends on, and he has put two things outside it, in words:
+a feature he has declared prototype phase, until he flips it (*The
+prototype phase, per feature*, above), and a display fix he asked for,
+which his own look verifies (*The display fix*, above).
 
 #### What still bounds a loop
 
@@ -1525,6 +1601,10 @@ of the **fix** — what it touches, how many callers share it, whether it crosse
 persisted state — and none of that is knowable until the cause is found.
 "Simple-seeming" describes a bug report; it never described a blast radius.
 
+**One thing is settled before the tiers: a display fix David asked for is
+not a bug fix** and never enters this mode (*The display fix*, above). Its test
+is read off the finished diff for the same reason the tier is.
+
 So: **diagnose first, then classify, then fix.** **Check Tier C first** (below)
 — **any** of its triggers (a behavior/product change; any *database* schema,
 migration, or backfill work — not generated API-validation schemas, which are
@@ -1743,7 +1823,8 @@ oracle and the Tier A/B bugfix oracle below.
    anywhere but the diff.
 
 > **Narrow carve-out on step 3:** if a fix is genuinely untestable at reasonable
-> cost (a pure visual/CSS tweak with no assertable behavior), the regression test
+> cost (a pure visual/CSS tweak with no assertable behavior, in this mode
+> because it failed the display-fix test — a shared style, say), the regression test
 > may be skipped — but say so explicitly in the commit message and the PR body
 > ("no regression test: <why>"), so the exception is always visible, never silent.
 > "The test is annoying to write" does not qualify; a tokenizer, API, data, logic,
@@ -1843,7 +1924,9 @@ was entered. Rationale in [`decisions.md`](./decisions.md).)
   ambiguous → the lighter mode on the recommendation, announced in the one
   line that is his veto surface (David, 2026-10-21; until then one numbered
   question) — unless the ambiguity is whether behaviour changes, which is
-  product intent and still asks. Before either, the consumer's
+  product intent and still asks. Before either, a change David asks for
+  to how one screen looks or reads is checked against *The display fix*,
+  above, and one that passes enters no mode. Before that, the consumer's
   *Feature phases* registry: a request about a feature David has declared
   prototype phase, bug-shaped or not, goes to the `prototype` skill — a
   first version through the planning loop, a later one with none unless

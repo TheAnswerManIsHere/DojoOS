@@ -37,6 +37,7 @@ have no reliable way to tell which is current.
 **Setup owed on resume:** `budget_limit_legendary_usd` → 0.01 (real value
 2500.00 captured, restored at pause)
 **Bugs filed:** #903 (major)
+**Display fixes:** none
 **Product notes:** none
 **Lifecycle gaps:** T2 — screen fact labelled `human` (lane corrected in PR #472's body)
 **Resume at:** T4 (2 judgement steps remaining, T4 and R3; T2's screen fact was mine and is recorded; the 3 machine-lane checks are settled: 2 at merge, the capture at this commit)
@@ -84,6 +85,15 @@ never from a general impression of how it went:
 | **Accepted with issues** | Failures exist and **David explicitly accepts each one as shippable**. Minor/cosmetic is the normal case; accepting a major is his call to make in so many words, never a default |
 | **Blocked** | Any failure David hasn't accepted — a showstopper or an unaccepted major ends the run here even when more steps were testable — or too much skipped/untestable to honestly call it either way |
 
+**A step recorded as a display fix is not rolled up as a failure, and not
+as a pass either, until he has looked again** ([`failure.md`](failure.md),
+its first test; `working-modes.md`, *The display fix*). It files no bug and
+needs no acceptance: its fix is written, merged and synced when the other
+steps are done, he looks at the step again, and the verdict takes what he
+sees then. If he stops before that look the run is paused, `Resume at:`
+naming the steps to look at again and the **Display fixes** line naming
+the PR.
+
 A run that stops with required coverage unexecuted and no decision from him
 isn't a verdict at all — it's a pause, and the record stays `in progress`.
 
@@ -104,7 +114,7 @@ Then, in one edit:
 | **Blocked** | stays `uat` | `claude` — **recording the prior holder** (`was waiting:david, mid-UAT`) in the same State of Play line, exactly as `bugfix` intake does: `pr-watch`'s blocker-pop restores a holder only from that stashed value, so without it the workstream stays agent-held after the fix instead of returning to David | stay linked; the run resumes after the fix |
 
   **`Accepted with issues` really does reach close-out.** Every failure in a
-  run has already produced an outstanding bug, so a blanket "any outstanding
+  run that was not a display fix has already produced an outstanding bug, so a blanket "any outstanding
   bug means hold at `uat`" rule would make this verdict unreachable —
   David could explicitly say ship the cosmetic ones and the workstream would
   sit at `uat` forever, with the bugs still blocking it. Him accepting the

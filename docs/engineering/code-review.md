@@ -178,6 +178,9 @@ and specifically ask:
 
 Only a genuinely trivial change with no plan and no bug behind it (a typo, a
 comment) reads "n/a — no plan"; there, review the diff on its own terms as usual.
+A display-fix PR (`Review class: trivial`; `working-modes.md`, *The display
+fix*) also reads `Oracle source: no plan`, and owes no bugfix oracle, tier, regression test or blast-radius note even
+when a UAT step found it, and its automatic pass is read for a P1 only.
 
 ## Review priorities (in order)
 

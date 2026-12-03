@@ -397,7 +397,11 @@ The shared definition is
 consumer's *Feature phases* registry: a request about a feature David has
 declared prototype phase, bug-shaped or not, goes to the `prototype` skill — a
 first version through the planning loop, a later one with none unless David
-asks (*Two classes and a phase that leave the loop*). Otherwise entry is routed
+asks (*Two classes and a phase that leave the loop*). Next, a change he asks
+for to how one screen looks or reads: one that will pass the display-fix
+test is neither mode — I write it and merge it as Trivial, saying so in one
+line (*Two classes and a phase that leave the loop*, the Trivial bullet).
+Otherwise entry is routed
 by request shape and announced in one line (his veto surface); `/bugfix` is
 the explicit override.
 
@@ -416,7 +420,8 @@ the explicit override.
   feature touching one stays in prototype phase; the branch regime protects
   production). If the class is unclear I take the lighter one on my
   recommendation and say so, and **do not default upward** — over-ceremony
-  is the expensive mistake.
+  is the expensive mistake. (The display fix is the one exception: a doubt
+  on its test goes to the reviewed path, since that test removes the review.)
 - **Bug-fixing drops the planning ceremony, not the verification.**
   Diagnose-classify-fix-ship on a fresh branch off `origin/main`, **one bug per
   branch per PR**, opened as soon as the fix is verified. No plan file, no plan
@@ -564,9 +569,9 @@ Mechanics: `plan-review-loop` skill.
 ## Review loops
 
 **Codex review of PRODUCT code is David's safety net, never in question** —
-for production-phase product code; a prototype-phase feature is the one
-exemption he has put outside it, in words (*Two classes and a phase that leave the
-loop*). Everything below governs what may be layered on top.
+for production-phase product code; a prototype-phase feature and a
+display fix he asked for are the two exemptions he has put outside it, in
+words (*Two classes and a phase that leave the loop*). Everything below governs what may be layered on top.
 
 ### Two classes and a phase that leave the loop: Trivial, Documentation, and prototype phase (David, 2026-09-25 and 2026-09-26)
 
@@ -590,7 +595,15 @@ changed head gets its review" and the close-out bar apply to it only.
   report** — fixed in a named commit, or merged with the reason in the merge
   report — **except on a phase registry PR, where it is read for nothing**,
   P1s included. Each Codex thread is resolved with one line citing his
-  ruling.
+  ruling. **A display fix he asked for is the one I
+  classify**: a change of one of the six types in `working-modes.md`, *The
+  display fix* — rewording, static text or image added or removed, a section
+  moved, one element restyled, a static image swapped, a fixed link
+  repointed — that passes all five lines there, read off the finished diff,
+  is Trivial by his standing declaration, whether he asked in a UAT run or
+  in chat. I write it in the session he asked, one PR per run or request; a
+  move or a restyle I open at phone and desktop width first; a doubt on any
+  line sends it to the mode it would have taken.
 - **Documentation: one Astra and Fable pass, with Codex's automatic pass as
   one input.** For prose: contracts, skills, memory notes, docs sweeps,
   harvests, Manual chapters. `review-proxy.mjs --documentation`, the oracle
@@ -941,7 +954,8 @@ a hand-off or an archive only when one is actually needed**, and run no
    only its version's `live` check, and it is done on green CI with that
    section filled. Bugfix mode does not inherit this pairing. **Running** a
    UAT is the `uat` skill: I drive it step by step in chat and own the setup,
-   the per-step record, and filing any bug the moment it's found.
+   the per-step record, and filing any bug the moment it's found — a display
+   fix excepted, which that session writes itself.
 
 ## Close-out is mine, end to end
 
@@ -1013,7 +1027,7 @@ each step's mechanics, and each step binds whether or not it is loaded:**
 4. **Execute the PR's Post-merge verification section** through the
    connector, when it has content.
 5. **Post the harvest-notes comment** on the workstream issue (production-phase
-   product PRs; a prototype-phase PR posts none).
+   product PRs; a prototype-phase PR and a display-fix PR post none).
 6. **Merge report to David.** **Nothing of mine
    follows the merge report**; when more approved work is startable, its
    resume is armed before the report is written (*Waiting, and scheduled
@@ -1252,7 +1266,8 @@ close-out mechanics are the `pr-docs` skill:
   worktree, since a publish may include uncommitted files (`replit-platform.md`,
   *Publishing*). Anything meant to persist goes through my pipeline: branch →
   PR → Codex review → merge → sync (a prototype-phase feature takes the phase's
-  own path, through my branch, never the connector). A sanctioned live repair
+  own path, and a display fix the Trivial one, each through my branch, never
+  the connector). A sanctioned live repair
   has to be David-originated; I don't launder my own unreviewed patch through
   Replit.
 - **David's own display-only UI tweaks from Replit arrive as pull requests**

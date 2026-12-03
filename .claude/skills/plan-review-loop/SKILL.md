@@ -28,7 +28,8 @@ Every command below uses `$P`. Run it from the repository root.
 
 **This is the planning loop only. The Codex GitHub review of CODE is untouched
 and remains David's safety net** — every implementation PR in production phase
-still gets it; a prototype-phase feature enters **this** loop for its first
+still gets it (a display fix David asked for excepted: `working-modes.md`,
+*The display fix*); a prototype-phase feature enters **this** loop for its first
 version, and for a later one only when David asks in words, and gets no code
 review at any version
 ([`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26)).

@@ -58,7 +58,7 @@ skill is the mechanics of each step. The contract governs on any conflict.
    for him at a $10 worst case in a run, $10 across a task, or past $100 in the month
    (`uat-doc-format.md`, *Lanes*).
 5. **Post the harvest-notes comment** on the workstream issue (production-phase
-   product PRs; a prototype-phase PR posts none).
+   product PRs; a prototype-phase PR and a display-fix PR post none).
 6. **Merge report to David**, kept short (interaction rule 5): both SHAs, verification results, and
    the UAT handoff naming what to go click — the judgement steps, since `/uat`
    settles the machine lanes itself, running only what the lifecycle left

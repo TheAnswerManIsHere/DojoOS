@@ -174,7 +174,9 @@ the mandatory live check had no recorded command for close-out to run).
 A product-visible PR is **not** complete — and I don't present it to David
 as done — until the verification section has real content (or an explicit
 "none needed") and the body carries its `## UAT` section, unless the
-ship-the-UI-surface exception applies or the PR is in prototype phase (above). For the UAT's structure, follow
+ship-the-UI-surface exception applies, the PR is in prototype phase (above),
+or it is a display-fix PR, which owes neither section (`working-modes.md`,
+*The display fix*). For the UAT's structure, follow
 [`uat-doc-format.md`](../../../docs/tests/uat-doc-format.md) — **not** the
 nearest merged PR's section, which is how six competing conventions
 accumulated in the first place. (Pure infra/refactor with zero

@@ -155,8 +155,10 @@ records. From the merged-PR list for the window:
 - **Meta vs. product share.** How many merged PRs were product-facing versus
   process/guard/docs-about-process.
 - **Rounds per loop.** From the PRs' own review history — how many code loops
-  ran, and how long each took. A prototype-phase PR and the phase's registry
-  PRs ran no loop by design (step 6a's rule), so they leave the denominator
+  ran, and how long each took. A prototype-phase PR, the phase's registry
+  PRs and a display-fix PR (`Review class: trivial`; `working-modes.md`, *The
+  display fix* — counted, and reported as one number of its own) ran no loop
+  by design (step 6a's rule), so they leave the denominator
   rather than entering it as zero-round loops. Include closed `[PLAN REVIEW]` PRs in a window
   that reaches back before 2026-09-09; after that date there are none.
   **Planning loops are not countable from GitHub**: they run in-session,

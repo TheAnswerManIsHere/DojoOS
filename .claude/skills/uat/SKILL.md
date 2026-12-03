@@ -1,6 +1,6 @@
 ---
 name: uat
-description: Run a UAT session with David step by step, in chat, instead of handing him a markdown file to read alone. Use when he says /uat, "let's test PR N", "walk me through the UAT", "I'm ready to test this", or "resume the UAT". Starts from this session's own context — work it just merged or delivered that owes a run is the run (unless it handed that workstream to a session /handoff started, which took the run with it), and only a session with nothing to test searches the repository for every run owed. I do the setup, settle every machine-lane step first — citing what the lifecycle already ran (the PR gate's `ci` checks, the PR's `scripted` record, close-out's `live` checks) and running only what nothing ran (a screen fact whose action I can perform is mine to check in a browser, whatever the script labels it; one only his own account or device can perform stays his; what an AI-generated image shows, beyond what anyone would verify the same way, is always his), present only the judgement steps to him one at a time, record Pass/Fail/Blocked/Skipped per step, capture evidence on anything that isn't a clean pass, file the bug and the way back the moment something breaks, and leave a durable run record any session can resume from. NOT for writing a UAT script — that's `pr-docs`.
+description: Run a UAT session with David step by step, in chat, instead of handing him a markdown file to read alone. Use when he says /uat, "let's test PR N", "walk me through the UAT", "I'm ready to test this", or "resume the UAT". Starts from this session's own context — work it just merged or delivered that owes a run is the run (unless it handed that workstream to a session /handoff started, which took the run with it), and only a session with nothing to test searches the repository for every run owed. I do the setup, settle every machine-lane step first — citing what the lifecycle already ran (the PR gate's `ci` checks, the PR's `scripted` record, close-out's `live` checks) and running only what nothing ran (a screen fact whose action I can perform is mine to check in a browser, whatever the script labels it; one only his own account or device can perform stays his; what an AI-generated image shows, beyond what anyone would verify the same way, is always his), present only the judgement steps to him one at a time, record Pass/Fail/Blocked/Skipped per step, capture evidence on anything that isn't a clean pass, file the bug and the way back the moment something breaks (a change he asks for to how a screen looks or reads, which passes the display-fix test, I write myself in one no-review pull request per run), and leave a durable run record any session can resume from. NOT for writing a UAT script — that's `pr-docs`.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -263,7 +263,9 @@ in both directions:
 - **"That's what it says, and I don't like it."** The step did what the
   script said it would. That's a Pass plus a **product note** — a
   behavior-change request, not a defect. It becomes a backlog issue, never a
-  bugfix branch. This is the Tier C shape from
+  bugfix branch. (Unless what he dislikes is the wording, the order or the
+  look, and he says what he wants instead: that is a candidate display fix,
+  section 4.) This is the Tier C shape from
   [`working-modes.md`](../../../docs/ai-context/working-modes.md) arriving
   in a testing session, and treating it as a bug is how a design decision
   gets fixed without ever being decided.
@@ -277,9 +279,14 @@ in both directions:
   Fixing the script itself happens at close-out (section 6); re-running the
   step happens now.
 
-## 4. When a step fails — file it now, then ask
+## 4. When a step fails — a display fix, or file it now, then ask
 
-A bugfix session starts immediately, and I start it. Evidence first, a
+A step whose whole complaint is how the screen looks or reads, where David
+asks for the change and it passes the five lines of
+[`working-modes.md`](../../../docs/ai-context/working-modes.md#two-classes-outside-the-review-loop-trivial-and-documentation-david-2026-09-25),
+*The display fix*, read off the finished diff, is recorded and fixed by this
+session in one Trivial PR per run, with no review loop. For
+anything else a bugfix session starts immediately, and I start it. Evidence first, a
 one-word severity, the disclosure check, the bug filed, the way back recorded
 in the same edit, a fresh session for the fix, and the private path for a
 sensitive one: [`failure.md`](failure.md). **Read it the moment a step is not
@@ -317,9 +324,11 @@ written down so a later session doesn't "fix" it back.
 ## Model tier
 
 The walkthrough is conversational and cheap; the judgement calls in it are
-not. Severity reads, the is-this-a-bug-or-a-design-change split, and the
-bug intake all happen in **my main loop** — never routed to a subagent,
+not. Severity reads, the is-this-a-bug-or-a-design-change split, the
+display-fix test and the bug intake all happen in **my main loop** — never routed to a subagent,
 which would be a cold worker guessing at a session it didn't sit through.
 No tier switch and no ask: a walkthrough is not building, so it runs on
 whatever the session is (`CLAUDE.md`'s *Model, cost, and routing* asks for
-Opus only before product code).
+Opus only before product code). **Writing the run's display fixes is
+product code**: a session not on Opus asks for the switch once, when the
+other steps are done and before the first of those edits.
