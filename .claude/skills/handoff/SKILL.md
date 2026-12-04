@@ -323,9 +323,9 @@ rule 6) from the place that actually needs him; a banner here too would ring
 him twice for one thing. Where it owes none, it runs without him and rings
 when it has something for him. The summary says the new session is running and what this one
 still holds — nothing, or a UAT run that stayed here (Step 6). `/archive`
-is his when he wants it, since only an explicit `/archive` archives, and it
-starts that run rather than archiving over it (the `archive` skill, Step 1
-item 8). **Where Step 5 fell back** to a pasted
+is his when he wants it — it never archives, only shows whether the session
+is ready — and it starts that run rather than marking the session ready
+over it (the `archive` skill, Step 1 item 8). **Where Step 5 fell back** to a pasted
 prompt, the hand-off waits on him, and the hand-back is a 🛑 banner —
 opening the new session with the prompt above — as before.
 

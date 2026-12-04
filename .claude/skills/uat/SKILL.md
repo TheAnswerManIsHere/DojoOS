@@ -318,7 +318,10 @@ turn that dies on an error, which ring whenever they happen
 The banner and the push fire normally when the **run ends** needing a
 decision from him, when an ask would hold work up after he's walked away, or
 when he's gone quiet mid-run and something needs him. This is a deliberate,
-narrow carve-out from interaction rule 6 rather than a drift away from it —
+narrow carve-out from interaction rule 6 rather than a drift away from it,
+and it starts with his first reply in the run: a run the `archive` check
+started in place of a plan-done line opens on a 🛑 banner with a push (the
+`archive` skill, Step 2) —
 written down so a later session doesn't "fix" it back.
 
 ## Model tier
