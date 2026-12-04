@@ -171,4 +171,5 @@ Then, in one edit:
   (`claude-core.md`, *A reversible choice proceeds, and every hand-back says what it did*, rule 2), with a 🛑 banner when what he
   can do next is something the work waits on, or on the
   `✅ **PLAN DONE** —` line when an accepted run finished the approved work
-  and nothing of mine is scheduled after it.
+  and nothing of mine is scheduled after it — the `archive` skill's check
+  run first, its result above that line (that skill, *When it runs*).

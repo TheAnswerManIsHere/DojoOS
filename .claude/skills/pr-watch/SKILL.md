@@ -292,7 +292,9 @@ thread is still resolved, because the ruleset requires it.
    plain-English summary — on the `✅ **PLAN DONE** —` line when this merge
    finished the approved work (`claude-core.md`, *A reversible choice proceeds, and every hand-back says what it did*, rule 2). In KITT, finished work whose merges
    changed `core/` runs `sync-fleet` before that line is written (KITT's
-   `CLAUDE.md`, *Delivering the payload*).
+   `CLAUDE.md`, *Delivering the payload*), and the `archive` skill's check
+   runs after it, before the line (*When it runs*); a UAT owed starts
+   `/uat` instead, and the line waits for that run's end.
    **No readiness receipt is minted or quoted** (`pr-ready.mjs` is gone); the three-item bar is read
    by eye.
 

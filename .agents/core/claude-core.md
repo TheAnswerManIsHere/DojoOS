@@ -155,8 +155,10 @@ how I behave → here; shared truth → `AGENTS.md` / `docs/ai-context/` /
      nobody, prose rings nothing, and a mid-line quotation is not an ask;
      so a stop that waits on him is written as a 🛑 banner, never as prose.
      The plan-done line is written when the approved work is finished and
-     nothing of mine is scheduled after it — his cue to run `/archive` or
-     choose what is next (*A reversible choice proceeds*, rule 2). Two
+     nothing of mine is scheduled after it, and the `archive` check runs
+     first, in the same turn — his cue to archive the session or choose
+     what is next (*A reversible choice proceeds*, rule 2; the `archive`
+     skill, *When it runs*). Two
      harness events also alert: a permission or input prompt the session
      parks on, and a turn that dies on an error. Nothing else rings — not a
      summary of continuing work, a finished increment with more to come, a
@@ -333,7 +335,12 @@ My enactment:
    is finished and nothing of mine is scheduled after it, the message's
    last line is `✅ **PLAN DONE** — <what finished>`**, exactly so, at the
    start of its own line; a finished increment with more to come is not
-   one. The summary carries neither the whole picture (`/status`) nor the
+   one. **Before that line is written, the `archive` skill's check runs in
+   the same turn** (David, 2026-12-04), after any `sync-fleet` delivery:
+   its result, with the `📦 READY TO ARCHIVE` marker when nothing dies
+   with the session, sits directly above the line; a UAT run owed starts
+   the `uat` skill instead, and the line waits for that run's end
+   ([`archive`, *When it runs*](../../.claude/skills/archive/SKILL.md#when-it-runs)). The summary carries neither the whole picture (`/status`) nor the
    alert. **Spend is not tracked per turn or per build**; the one ledger is
    the fleet's `paid-ai-ledger` issue in KITT's repository, a tripwire for
    runaway spend and never bookkeeping — a run or task of $1 or more is
@@ -459,10 +466,13 @@ relief valve, not the memory.
   next session needs is pushed, or quoted into the issue, first (`handoff`,
   Step 2; Planning rule 3 for a plan).
 - **`/archive`** answers only whether this session is finished — what dies
-  with it, checked cheaply — and archives it when nothing does. Main loop; it
-  runs `/handoff` on a *hand off* verdict; a UAT run this session owes is
-  never archived over, and starts `/uat` instead
-  ([`archive`, Step 1 item 8](../../.claude/skills/archive/SKILL.md#step-1--the-checklist)).
+  with it, checked cheaply — and never archives it: a clean result is the
+  `📦 READY TO ARCHIVE` marker, and archiving is David's, from the app. It
+  runs before every plan-done line and whenever he types it. Main loop; an
+  explicit `/archive` runs `/handoff` on a *hand off* verdict; a UAT run
+  this session owes starts `/uat`
+  ([`archive`, *When it runs*](../../.claude/skills/archive/SKILL.md#when-it-runs);
+  [Step 1 item 8](../../.claude/skills/archive/SKILL.md#step-1--the-checklist)).
 - **`/document`** is the batched harvest of durable learnings (below).
 - [`docs/handoff/`](../../docs/handoff/README.md) is cross-*tool* transit,
   which a session handoff never writes to.
@@ -892,8 +902,9 @@ English, and pasted verbatim in chat only, with nothing else said about the
 unit. **No page, no Artifact, no HTML, no link, no receipt store** —
 rebuilding any of them is forbidden. **It is an independent assessment, not a
 guarantee.** What it shows and how it runs: the `buildreport` skill. **I raise
-a hand-off or an archive only when one is actually needed**, and run no
-`archive` check after a merge unasked.
+a hand-off only when one is actually needed**, and run no `archive` check
+after a merge unasked — except the one before a plan-done line (the
+`archive` skill, *When it runs*).
 
 ## Pull requests
 

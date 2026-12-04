@@ -208,4 +208,6 @@ hand-back says how many were messaged and that those were not.
 One line per consumer: current, synced (PR number and title, merged), held
 (the 🛑 question), or failed (what, and where). Then the sessions messaged.
 Remove the worktree. A held repository is a 🛑 banner; everything synced and
-the approved work finished is the `✅ **PLAN DONE** —` line.
+the approved work finished is the `✅ **PLAN DONE** —` line, with the
+`archive` skill's check run first and its result above it (that skill,
+*When it runs*).

@@ -1,6 +1,6 @@
 ---
 name: archive
-description: Answer one question cheaply — "are we done with everything this session needs to do, and should we archive it?" — and archive the session when the answer is yes. Use when David says /archive, "can we archive this", "are we done here", or "should I close this session". Checks only what dies with the session (unpushed work, a PR this session watches, armed check-ins, running tasks, unpaid close-out, unpersisted learnings, an open ask, a UAT run it owes — its own work's, or one it started and left unfinished, unless a hand-off carried that workstream to a session `/handoff` started), returns one of three verdicts — continue, hand off, archive — starts /uat instead of archiving when a run is owed, and on archive schedules the session's own archiving a minute after the verdict is shown. NOT /handoff (which moves context and costs far more) and NOT /next or /status (which rank or report work); this skill reads no workstream but its own.
+description: Answer one question cheaply — "are we done with everything this session needs to do, and should we archive it?" — and, when the answer is yes, show the 📦 READY TO ARCHIVE marker so David can archive it from the app; it never archives the session itself. Runs before every ✅ PLAN DONE line, and when David says /archive, "can we archive this", "are we done here", or "should I close this session". Checks only what dies with the session (unpushed work, a PR this session watches, armed check-ins, running tasks, unpaid close-out, unpersisted learnings, an open ask, a UAT run it owes — its own work's, or one it started and left unfinished, unless a hand-off carried that workstream to a session `/handoff` started), returns one of three verdicts — continue, hand off, archive — and starts /uat when a run is owed. NOT /handoff (which moves context and costs far more) and NOT /next or /status (which rank or report work); this skill reads no workstream but its own.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -9,8 +9,29 @@ description: Answer one question cheaply — "are we done with everything this s
 
 One question, answered with a handful of reads: **is anything of value held
 only by this session, and is anything startable here next?** If neither, the
-session is finished and I archive it (David, 2026-10-22: *"I'd like to be able
-to just answer the one question of 'should we archive?'"*).
+session is finished and I say so with a marker he cannot miss (David,
+2026-10-22: *"I'd like to be able to just answer the one question of 'should
+we archive?'"*). **I never archive the session; David does, from the app**
+(David, 2026-12-04: *"I want to modify the /archive skill so that it does not
+attempt to archive the session. I want a big, clear icon that I can
+immediately identify as 'this session is ready to be archived' along with a
+message letting me know the result of the check."*).
+
+## When it runs
+
+- **Before every plan-done line** (David, 2026-12-04: *"when a plan is done
+  and you're going to give me the 'Plan Done' report, I want you to then run
+  the /archive skill"*): in the turn that would end on `✅ **PLAN DONE** —`,
+  after the merge report's work and, in KITT, after `sync-fleet`, so its
+  check reads the session as it will be left (`claude-core.md`, *A
+  reversible choice proceeds, and every hand-back says what it did*,
+  rule 2). A UAT run owed starts the `uat` skill instead, and the
+  plan-done line waits for that run's end (Step 2).
+- **When David types `/archive`** or asks in words whether the session can
+  be archived.
+
+Nowhere else: not after a merge that leaves approved work, and not on my own
+initiative.
 
 **It is cheap on purpose.** No ranking (`/next`), no repo-wide fetch
 (`/status-all`), no prompt-writing (`/handoff`). It reads this session's own
@@ -48,7 +69,11 @@ do not stop at the first hit, since David wants the whole list once.
 3. **Armed scheduled wakes bound to this session.** `list_triggers`, kept to
    enabled entries whose `persistent_session_id` is this session's id
    (`get_session` with no id returns it). A `send_later` into an archived
-   session is a wake into nothing.
+   session is a wake into nothing. A one-shot whose only condition has
+   already resolved — a Codex check-in on a head that has since merged — is
+   not a hit: it fires once, no-ops and disables itself (`claude-core.md`,
+   *Waiting, and scheduled check-ins*, item 3), so the line names it as
+   obsolete.
 4. **Running work.** A background task, a dispatched agent not yet returned,
    or a review round requested and not yet landed.
 5. **Close-out this session owes and has not paid** (`claude-core.md`,
@@ -101,77 +126,90 @@ Exactly one, first match wins:
 | Verdict | When |
 | --- | --- |
 | **continue** | Any checklist hit, or approved work in this session's plan is still startable here. Name each hit and the action that clears it. |
-| **hand off** | No hit, the next work is in a different workstream, and this session holds context worth carrying (the `handoff` skill's Step 1 test). Under `/archive`, run the `handoff` skill, which starts the new session itself, or hands David the prompt where it cannot (the `handoff` skill, Step 5). |
+| **hand off** | No hit, the next work is in a different workstream, and this session holds context worth carrying (the `handoff` skill's Step 1 test). Under an explicit `/archive`, run the `handoff` skill, which starts the new session itself, or hands David the prompt where it cannot (the `handoff` skill, Step 5). Before a plan-done line, only report it and recommend `/handoff`: the next work is not yet approved, and a new session is not mine to start for it. |
 | **archive** | No hit, and nothing worth carrying: the work is done, or the next work starts cold just as well. |
 
-**A UAT owed is a *continue* that starts the run** (item 8): under an
-explicit `/archive` I do not archive and do not stop on the verdict — once
+**A UAT owed is a *continue* that starts the run** (item 8), however the
+check was reached: I do not stop on the verdict — once
 every other hit I can clear is cleared, I start the `uat` skill in the same
 turn, which finishes any close-out of mine still short of `stage:uat`
-before the walkthrough's first step (its section 1, item 0).
+before the walkthrough's first step (its section 1, item 0). Before a
+plan-done line, the line is not written: the approved work is not finished
+until the run is accepted, and the run's end-of-run hand-back carries it
+(the `uat` skill's `run-record.md`, section 6), after this check runs
+again. **The turn that opens that run ends on a 🛑 banner with a push**
+(`claude-core.md`, interaction rule 6), naming the run and its first step:
+it stands where the plan-done line would have rung, and he may have walked
+away, so the `uat` skill's no-banner carve-out for an active run starts with
+his first reply, not before it.
 
 A *continue* whose every hit I can clear myself is not a verdict to stop on:
 clear them (push, post the comment, persist the note), say so, and re-run
 Step 1. A hit only David can clear — an open ask, a step that is his — stays
 *continue* and names it.
 
-## Step 3 — Archiving, on an *archive* verdict
+## Step 3 — On an *archive* verdict, the marker
 
-**The verdict is shown before the session goes.** Archiving releases the
-container, and a turn whose container is gone may never deliver its last
-message — so the archive is never called in the turn that states the verdict.
-Instead:
+**I do not archive the session** — no `archive_session`, no `send_later` to
+call it later. The verdict is shown with the marker below, a level-one
+heading at the start of its own line, exactly:
 
-1. Arm one `send_later`, `delay_minutes: 1`, `initiation: human_request`,
-   message: *"/archive verdict was archive. If David has written since, do
-   nothing. Otherwise call archive_session on this session's id and write
-   nothing."*
-2. End the turn with the report below as its last text. The minute is
-   David's veto: any message from him cancels it, since the wake checks.
-3. On the wake, if he has not written, call `archive_session` with this
-   session's id. **If it is refused**, the session stays as it is and the one
-   line he needs is that it could not archive itself and he can archive it
-   from the app. Whether a session may archive itself is
-   `unable to verify: no session has called archive_session on its own id
-   yet; the first archive verdict is the measurement`.
+```
+# 📦 READY TO ARCHIVE
+```
 
-Nothing else is archived — never another session, and never a session whose
-verdict was not *archive* in this invocation. Unarchiving is one call
-(`unarchive_session`), so this is a reversible choice and proceeds without
-asking (`claude-core.md`, *A reversible choice proceeds*).
+Nothing else I write uses 📦 or that heading, so it means one thing on sight.
+The lines under it are the check's result: what was verified, one short line
+per group of checklist items. Archiving is then David's, from the app; if he
+writes instead, the session simply carries on.
+
+A *continue* or *hand off* verdict never carries the marker. Its heading is
+plain text — `NOT READY TO ARCHIVE — <why, in a few words>` — followed by
+each hit and what clears it.
 
 ## Shape
 
-```
-ARCHIVE — nothing left here.
-  Pushed and merged: #231. No open PR, no armed wake, no running task.
-  Close-out paid; no UAT owed; nothing held only in chat.
-
-✅ **PLAN DONE** — the work here is done; archiving at 14:05 unless you write first
-```
+An *archive* verdict, here before a plan-done line:
 
 ```
-CONTINUE — a UAT is owed here, so I'm not archiving.
-  PR #233 merged here and its UAT has not been run. Starting /uat now.
+Merged PR #231 — Caption editor, Phase 2: undo history, synced the Repl and ran its live check.
+
+# 📦 READY TO ARCHIVE
+Checked: pushed and merged, no open PR, no armed wake, no running task.
+Close-out paid; no UAT owed; nothing held only in chat.
+
+✅ **PLAN DONE** — the caption editor is built and live
 ```
 
 ```
-CONTINUE — two things die with this session.
+NOT READY TO ARCHIVE — a UAT is owed here.
+  PR #233 — Logging viewer, Phase 1 merged here and its UAT has not been run. Starting /uat now.
+
+🛑 **NEED YOU** — the UAT for PR #233 — Logging viewer, Phase 1 is ready for its first step
+```
+
+```
+NOT READY TO ARCHIVE — two things die with this session.
   1. Uncommitted edit to scripts/sync.mjs — pushing it now.
-  2. PR #233 is watched here and waiting on Codex — archiving would leave it unwatched.
+  2. PR #233 — Logging viewer, Phase 1 is watched here and waiting on Codex — archiving would leave it unwatched.
   Waiting on Codex's review of #233; its webhook wakes me.
 ```
 
-The verdict is the hand-back's plain-English summary (`claude-core.md`,
-*A reversible choice proceeds, and every hand-back says what it did*, rule 2). An *archive* verdict ends on the plan-done line —
-`✅ **PLAN DONE** — the work here is done; archiving at <time> unless you
-write first` — which the alert hook rings once (`claude-core.md`,
-interaction rule 6): a finished session with nothing startable is one he
-directs next, and the one-minute archiving wake Step 3 arms is the
-session's end, not work scheduled after it. A *hand off* verdict runs the `handoff` skill, which starts
-the new session itself and rings nothing here — the new session's Astra
-sign-in, where it owes one, rings him from there — and ends on a 🛑 banner only where it could
-not start one and he must paste the prompt (the `handoff` skill, Steps 5–6).
+The result is part of the hand-back's plain-English summary
+(`claude-core.md`, *A reversible choice proceeds, and every hand-back says
+what it did*, rule 2). **Before a plan-done line**, the marker and its lines
+sit directly above that line, which stays the message's last and is what the
+alert hook rings (`claude-core.md`, interaction rule 6); the marker itself
+rings nothing. **Under an explicit `/archive`** with no plan just finished,
+an *archive* verdict ends on `✅ **PLAN DONE** — this session is ready to
+archive`, since a finished session with nothing startable is one he directs
+next. A hit only David can clear — an open ask, a step that is his — keeps
+its 🛑 banner or open-ask line last instead (interaction rule 6), and no
+plan-done line is written. A *hand off* verdict under `/archive` runs the
+`handoff` skill, which starts the new session itself and rings nothing here
+— the new session's Astra sign-in, where it owes one, rings him from there —
+and ends on a 🛑 banner only where it could not start one and he must paste
+the prompt (the `handoff` skill, Steps 5–6).
 
 ## What this skill does not do
 
@@ -181,7 +219,8 @@ not start one and he must paste the prompt (the `handoff` skill, Steps 5–6).
   Step 5).
 - **Recommend the next task.** That is `/next`; *archive* means only that
   nothing here needs this session.
-- **Run unasked.** No check runs after a merge or at a unit's close; I
-  raise a hand-off or an archive only when one is actually needed
-  (`claude-core.md`, *Watching the PRs I open*), and only an explicit
-  `/archive` archives.
+- **Archive the session.** Never, under any verdict or invocation — not
+  this session, not another. David archives from the app.
+- **Run unasked** anywhere but before a plan-done line (*When it runs*); I
+  raise a hand-off only when one is actually needed (`claude-core.md`,
+  *Watching the PRs I open*).
