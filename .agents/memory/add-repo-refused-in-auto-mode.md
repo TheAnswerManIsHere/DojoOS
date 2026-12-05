@@ -56,8 +56,10 @@ so a consumer session is still in the measured condition.
   repository by any other path. Getting another session to do what this
   one was refused is the same denial, laundered.
 - **Ask once, as a 🛑**, naming the refused call, its quoted reason, and
-  the options: switch the session out of auto mode and retry (what cleared
-  it when measured); let the work wait (for `/sync-fleet`, the next sync
+  the options: switch the session out of auto mode in the app's mode
+  dropdown and retry (what cleared it when measured; never a settings-file
+  change, which is not a lever David has —
+  [`cloud-sessions-only-no-permission-rule-fix.md`](cloud-sessions-only-no-permission-rule-fix.md)); let the work wait (for `/sync-fleet`, the next sync
   carries the delta); or do it from a session that already holds the
   repository, at David's choice. Then wait for his answer.
 - **If the retry is refused again after his answer**, the ask stands and
