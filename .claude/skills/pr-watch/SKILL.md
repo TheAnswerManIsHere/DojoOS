@@ -238,8 +238,10 @@ thread is still resolved, because the ruleset requires it.
      not written.** Sunk cost is not a reason: the round already happening does
      not make the next one free, it causes it — and a fix written owes a round.
    - **Name the branch head, never a specific SHA.** Codex reviews the head at
-     the moment it runs, not the SHA it was told, and the
-     `**Reviewed commit:**` line it emits is what binds.
+     the moment it runs, not the SHA it was told, and the commit it names is
+     what binds — read as `claude-core.md`, *Close-out is mine, end to end*,
+     reads returning (a findings review with no `**Reviewed commit:**` line
+     names its commit by GitHub's `commit_id`).
    - **The re-request says what to reconcile.** A bare trigger on a fix round
      invites a review of just the new commits, so the round context names which
      findings it was meant to close and asks for each to be confirmed resolved
@@ -256,9 +258,11 @@ thread is still resolved, because the ruleset requires it.
      SHA and "Codex code review pending". On the wake, a named SHA that is no
      longer the head is a silent no-op — the push's request armed the head's
      own wake. Otherwise one `get_comments` and one `get_reviews`: the pass has
-     returned if a `chatgpt-codex-connector[bot]` review or PR comment carries
-     `**Reviewed commit:**` for the head (a clean pass arrives as a comment,
-     *"Didn't find any major issues"*), or the review-summary comment (`<!--
+     returned (`claude-core.md`, *Close-out is mine, end to end*) if a
+     `chatgpt-codex-connector[bot]` PR comment carries `**Reviewed commit:**`
+     for the head (a clean pass, *"Didn't find any major issues"*), or a
+     connector review names the head — by that line, or, where the review
+     carries none, by its `commit_id` — or the review-summary comment (`<!--
      codex-pull-request-review-summary -->`) has its 📝 **Code Review** row
      reading **Completed** against the head's short SHA — the hidden
      `codex-review-state:v1` block says the same as `"status":"completed"`.

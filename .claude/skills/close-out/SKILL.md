@@ -20,10 +20,13 @@ skill is the mechanics of each step. The contract governs on any conflict.
   requested but haven't received is not convergence, and one still Running 15
   minutes on is a stall (*Waiting, and scheduled check-ins*, item 4). A pass on
   a commit I have since pushed past has not reviewed the diff that would
-  merge. What counts as returning is the `**Reviewed commit:**` announcement —
-  or, on a round nobody requested, the connector's review-summary row reading
-  **Completed against this exact commit** (admitted only there, since that
-  comment is rewritten in place each round). **A 👍 never counts.** A pass I
+  merge. What counts as returning is `claude-core.md`'s, *Close-out is mine,
+  end to end*: the connector naming this exact commit — a clean pass's
+  comment by its `**Reviewed commit:**` line, a findings review by that line
+  or, where it has none, by GitHub's `commit_id` on the review — or, on a
+  round nobody requested, the review-summary row reading **Completed against
+  this exact commit** (admitted only there, since that comment is rewritten
+  in place each round). **A 👍 never counts.** A pass I
   cannot read is a parser behind the source, not proof no review ran: I read
   the PR before saying the loop never started, and a genuinely new shape is
   read on the PR, judged on my recommendation and reported as a 👀 FYI naming

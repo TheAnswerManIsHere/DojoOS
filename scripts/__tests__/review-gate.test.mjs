@@ -265,6 +265,78 @@ test("an unrecognised connector findings review fails loudly", () => {
   assert.match(r.description, /unrecognised findings review/);
 });
 
+// Overhype.me PR #1614 — Move Sentry's Report a Bug button to the bottom-left:
+// the connector's findings review from 2026-12-05 carries no
+// `**Reviewed commit:**` line, only GitHub's `commit_id`. Ids, times and the
+// body's opening as read from GitHub (KITT #351).
+const pr1614 = () => ({
+  body: "## Summary\n...\n",
+  labels: [],
+  reviews: [
+    {
+      id: 6198950184, user: CODEX, state: "COMMENTED", submitted_at: "2026-12-05T00:31:08Z",
+      commit_id: "2edabc6db425792ee1b6c918f9135088434426ca",
+      body: "<!-- codex-code-review-finding:v1 -->\n\n\n### 💡 Codex Review\n\nhttps://github.com/TheAnswerManIsHere/Overhypeme/blob/2edabc6db425792ee1b6c918f9135088434426ca//workspace/Overhype-me/artifacts/overhype-me/e2e/feedbackWidgetPlacement.spec.ts#L52-L53\n**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Seed the visitor identity before testing button placement**\n",
+    },
+    { id: 6199132846, user: OWNER, state: "COMMENTED", submitted_at: "2026-12-05T00:52:39Z", commit_id: "363bc6ca40270ec54f7744dea1b0ba12e8b134c6", body: "" },
+  ],
+  reviewComments: [
+    { id: 4807780359, pull_request_review_id: 6198950184 },
+    { id: 4807931225, pull_request_review_id: 6199132846 },
+  ],
+  comments: [
+    assessment("Astra", 1, "2edabc6db425792ee1b6c918f9135088434426ca", ["4807780359"], "2026-12-05T00:33:35Z"),
+    assessment("Fable", 1, "2edabc6db425792ee1b6c918f9135088434426ca", ["4807780359"], "2026-12-05T00:33:36Z"),
+  ],
+  pushes: null,
+});
+
+test("PR #1614: a findings review with no reviewed-commit line takes GitHub's commit_id", () => {
+  const { rounds, unrecognised } = findingsRounds(pr1614().reviews, pr1614().reviewComments);
+  assert.deepEqual(unrecognised, []);
+  assert.equal(rounds.length, 1);
+  assert.equal(rounds[0].commit, "2edabc6db425792ee1b6c918f9135088434426ca");
+  assert.deepEqual(rounds[0].findings, ["4807780359"]);
+  const r = decide(pr1614());
+  assert.equal(r.state, "success", r.description);
+  assert.match(r.description, /1 findings round assessed/);
+});
+
+test("PR #1614 without its assessments still fails, naming the round", () => {
+  const r = decide({ ...pr1614(), comments: [] });
+  assert.equal(r.state, "failure");
+  assert.match(r.description, /round at 2edabc6: Astra and Fable missing/);
+});
+
+test("the body line stays authoritative and must agree with commit_id", () => {
+  const agree = pr915();
+  agree.reviews[0].commit_id = "139cadbd65e521b8a8feb166715c75724cea4be6";
+  const a = findingsRounds(agree.reviews, agree.reviewComments);
+  assert.equal(a.rounds[0].commit, "139cadbd65");
+  assert.deepEqual(a.unrecognised, []);
+
+  const disagree = pr915();
+  disagree.reviews[0].commit_id = "2edabc6db425792ee1b6c918f9135088434426ca";
+  const d = findingsRounds(disagree.reviews, disagree.reviewComments);
+  assert.deepEqual(d.rounds, []);
+  assert.equal(d.unrecognised.length, 1);
+  assert.match(d.unrecognised[0].reason, /disagrees/);
+  const r = decide({ ...disagree, pushes: null });
+  assert.equal(r.state, "failure");
+  assert.match(r.description, /unrecognised findings review 5852633202/);
+  assert.ok(r.lines.some((l) => /139cadbd65/.test(l) && /2edabc6/.test(l)), r.lines.join("\n"));
+});
+
+test("a findings review with neither a body line nor a usable commit_id fails loudly", () => {
+  for (const commit_id of [undefined, null, "", "not-a-sha"]) {
+    const f = pr1614();
+    f.reviews[0].commit_id = commit_id;
+    const r = decide(f);
+    assert.equal(r.state, "failure", String(commit_id));
+    assert.match(r.description, /unrecognised findings review 6198950184/);
+  }
+});
+
 test("a human review with comments is not a round", () => {
   const f = oneRound([], { pushes: undefined });
   f.reviews[0].user = OWNER;

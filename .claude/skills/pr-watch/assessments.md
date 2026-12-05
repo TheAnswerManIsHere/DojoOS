@@ -7,8 +7,11 @@ Part of the `pr-watch` skill ([`SKILL.md`](SKILL.md), step 3), moved here whole;
 findings, before anything is written for them.
 
    1. **Collect this round's findings** from the live state read in step 2,
-      bounded to this round by the reviewer's own markers — the same
-      inclusive-current, exclusive-next window, and for this reason:
+      bounded to this round: the review comments this round's connector review
+      owns (their `pull_request_review_id` is its id), at the commit that
+      review names — by its `**Reviewed commit:**` line, or, where it has
+      none, its GitHub `commit_id` (`claude-core.md`, *Close-out is mine, end
+      to end*). The bound matters because
       `get_review_comments` returns every thread on the pull request, so an
       unbounded read on round 2 hands the assessors round 1's findings again
       and collects fresh advice on settled work. Write them as
