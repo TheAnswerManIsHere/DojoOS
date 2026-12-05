@@ -75,7 +75,8 @@ In order, in the same turn:
    opening a second one for the same defect, that says the UAT run is still
    live and its `waiting:` label is this session's to set (below), and with
    the Astra sign-in as its first action (the `handoff` skill, Step 5, for the call and its
-   fallback). Where it cannot be started, hand him that prompt, paste-ready,
+   fallback; its `source_revision`, `main` here, is never left out, or the
+   session opens outside the checkout without the repository's skills). Where it cannot be started, hand him that prompt, paste-ready,
    instead.
 
 **The `waiting:` flip is NOT part of intake — it happens when the run

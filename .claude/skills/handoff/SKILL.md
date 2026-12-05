@@ -209,6 +209,15 @@ them with `ToolSearch` if they are deferred), once per destination, with:
   starts with it checked out (for work in another repository, that
   repository, which is why item 3's attach step opens with its own
   condition: the session checks its checkout and skips it);
+- `source_revision` — the branch the new session should start on, `main`
+  unless the work continues on a pushed branch, never left out: a session
+  given `source_url` alone opens in `/home/user`, one level above the
+  checkout, so the repository's `CLAUDE.md`, skills, settings and
+  SessionStart hook never load (2026-12-05: a `/handoff` child created
+  without it reported `"cwd":"/home/user"` and only built-in skills; a probe
+  and a second child created with `source_revision: "main"` opened in the
+  checkout with the repository's skills loaded — one test each way, the
+  mechanism inferred, not documented);
 - `title` — what the destination work is, in the `retitle` skill's form.
 
 Everything else is left to inherit. The tool's own schema, as read
