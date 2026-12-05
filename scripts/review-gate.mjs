@@ -46,6 +46,8 @@ export const EXEMPT_CLASSES = ["trivial", "sync", "registry", "prototype"];
 const CONNECTOR = /^chatgpt-codex-connector(\[bot\])?$/;
 // Measured on Overhype.me PR #915: "**Reviewed commit:** `139cadbd65`".
 const REVIEWED_COMMIT = /\*\*Reviewed commit:\*\*\s*`([0-9a-f]{7,40})`/i;
+// GitHub's own record of the commit a review was submitted against.
+const SHA = /^[0-9a-f]{40}$/i;
 const ASSESSORS = ["Astra", "Fable"];
 // Written by review-proxy.mjs `prComment`: "## Astra — round 1",
 // "## Fable — round 2, follow-up 1", and a failed dispatch's
@@ -112,9 +114,18 @@ export function parseAssessment(comment) {
 
 /**
  * The findings rounds: Codex connector reviews that own at least one review
- * comment. One that owns comments but carries no recognisable reviewed-commit
- * line is returned as unrecognised, so a change of shape fails loudly instead
- * of opening a hole (plan, Risks).
+ * comment, each with the commit it reviewed.
+ *
+ * The reviewed commit comes from two places (KITT #351). The body's
+ * `**Reviewed commit:**` line is the connector's own statement and stays
+ * authoritative where present; GitHub's `commit_id` on the review must then
+ * agree with it, since both name the reviewed commit and a disagreement
+ * means the gate cannot tell which round the assessments answer. From
+ * 2026-12-05 the connector posts findings reviews with no body line (first
+ * seen on Overhype.me PR #1614, review 6198950184), and there `commit_id`
+ * alone names the commit. A review with neither, or with the two in
+ * disagreement, is returned as unrecognised, so a change of shape fails
+ * loudly instead of opening a hole (plan, Risks).
  */
 export function findingsRounds(reviews, reviewComments) {
   const owned = new Map();
@@ -129,12 +140,18 @@ export function findingsRounds(reviews, reviewComments) {
     if (!CONNECTOR.test(r.user?.login ?? "")) continue;
     const ids = owned.get(r.id);
     if (!ids || !ids.length) continue;
-    const m = String(r.body ?? "").match(REVIEWED_COMMIT);
-    if (!m) {
-      unrecognised.push({ reviewId: r.id, submittedAt: r.submitted_at });
+    const line = String(r.body ?? "").match(REVIEWED_COMMIT)?.[1] ?? null;
+    const github = typeof r.commit_id === "string" && SHA.test(r.commit_id) ? r.commit_id : null;
+    if (line && github && !sameCommit(line, github)) {
+      unrecognised.push({ reviewId: r.id, submittedAt: r.submitted_at, reason: `its \`**Reviewed commit:**\` line names \`${line}\` but GitHub records it against \`${short(github)}\`; the line disagrees with GitHub, so the gate cannot tell which commit was reviewed` });
       continue;
     }
-    rounds.push({ reviewId: r.id, commit: m[1], submittedAt: r.submitted_at, findings: ids.sort() });
+    const commit = line ?? github;
+    if (!commit) {
+      unrecognised.push({ reviewId: r.id, submittedAt: r.submitted_at, reason: "it has no `**Reviewed commit:**` line and no GitHub `commit_id` the gate can read" });
+      continue;
+    }
+    rounds.push({ reviewId: r.id, commit, submittedAt: r.submitted_at, findings: ids.sort() });
   }
   rounds.sort((a, b) => t(a.submittedAt) - t(b.submittedAt));
   return { rounds, unrecognised };
@@ -161,7 +178,7 @@ export function satisfiedAt(round, assessor, assessments) {
  * The decision. Pure: `facts` is what the I/O layer read.
  *
  *   facts = { body, labels: [name], comments: [{id, body, created_at}],
- *             reviews: [{id, user:{login}, body, submitted_at}],
+ *             reviews: [{id, user:{login}, body, submitted_at, commit_id}],
  *             reviewComments: [{id, pull_request_review_id}],
  *             pushes }   // undefined: not read yet; null: unavailable;
  *                        // { events: [{type, at, before, after}], from: iso }
@@ -191,7 +208,7 @@ function decideRounds(facts) {
   const problems = [];
   for (const u of unrecognised) {
     problems.push(`unrecognised findings review ${u.reviewId}`);
-    lines.push(`- **Unrecognised findings review** ${u.reviewId} (${u.submittedAt}): a Codex review owning review comments, with no \`**Reviewed commit:**\` line the gate can read. The connector's shape has changed; the gate must be updated before this PR can pass.`);
+    lines.push(`- **Unrecognised findings review** ${u.reviewId} (${u.submittedAt}): a Codex review owning review comments, where ${u.reason}. The connector's shape has changed; the gate must be updated before this PR can pass.`);
   }
   if (!rounds.length) {
     if (problems.length) return result("failure", problems[0], lines);
