@@ -193,6 +193,11 @@ test("a model TIER resolves through configuration, and every bad shape fails clo
 
   const ok = modelTier("strongestClaude", withModels({ strongestClaude: { id: "claude-fable-5-1", effort: "xhigh" } }));
   assert.deepEqual(ok, { tier: "strongestClaude", id: "claude-fable-5-1", effort: "xhigh" });
+  // OpenAI's point releases put a dot in the id (gpt-6.3-astra):
+  // a full id all the same, so it must resolve rather than read as an alias.
+  __resetRepoSlugCache();
+  const dotted = modelTier("strongestCodex", withModels({ strongestCodex: { id: "gpt-6.3-astra", effort: "xhigh" } }));
+  assert.deepEqual(dotted, { tier: "strongestCodex", id: "gpt-6.3-astra", effort: "xhigh" });
 
   __resetRepoSlugCache();
   assert.throws(() => modelTier("strongestClaude", withModels(null)), /declares no "models" block/);

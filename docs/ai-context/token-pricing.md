@@ -50,6 +50,37 @@ write, cache read, output.
 
 ## OpenAI — the Codex reviewer (Astra)
 
+### `gpt-6.3-astra` — the `strongestCodex` pin since 2026-12-12
+
+Read 2026-12-12 from the model page,
+<https://developers.openai.com/api/docs/models/gpt-6.3-astra>, which prints
+every figure below itself, long-context ones included (none is derived).
+Standard tier; USD per million tokens. Quoted as the page
+prints them:
+
+> Input $8.00 · Cached input $0.40 · Cache writes $10.00 · Output $40.00
+>
+> The cache write price covers 30 minutes of retention. A 12-hour cache write
+> costs $20 per million tokens for short-context requests at Standard pricing.
+>
+> Above 272,000 input tokens, long-context rates apply to the entire request.
+> Standard input costs $16, cached input costs $0.80, and output costs $60 per
+> million tokens. Cache writes cost $20 for 30 minutes or $40 for 12 hours per
+> million tokens.
+
+| Model | Input | Cached input | Cache write 30m | Cache write 12h | Output |
+|---|---|---|---|---|---|
+| `gpt-6.3-astra` (the `strongestCodex` pin), prompt ≤ 272K | $8 | $0.40 | $10 | $20 | $40 |
+| `gpt-6.3-astra`, prompt > 272K | $16 | $0.80 | $20 | $40 | $60 |
+
+The 272K threshold, the per-bucket formula and the 12-hour pricing of the
+CLI's cache-write bucket below apply to this model unchanged.
+
+### `gpt-6-astra` — the pin until 2026-12-12
+
+Kept so a run logged before the bump can still be priced; a new run under the
+pin above is priced from the rows above, never these.
+
 Read 2026-11-01 from <https://developers.openai.com/api/docs/pricing>, the
 rendered HTML fetched directly (`openai.com/api/pricing` answered 403 to this
 container's fetch on 2026-10-12). Standard tab; USD per million tokens.
@@ -70,7 +101,7 @@ long-context columns the pricing page printed on 2026-10-12.
 
 | Model | Input | Cached input | Cache write 30m | Cache write 12h | Output |
 |---|---|---|---|---|---|
-| `gpt-6-astra` (the `strongestCodex` pin), prompt ≤ 272K | $10 | $1 | $12.50 | $25 | $50 |
+| `gpt-6-astra`, prompt ≤ 272K | $10 | $1 | $12.50 | $25 | $50 |
 | `gpt-6-astra`, prompt > 272K (derived: 2x input and cache, 1.5x output) | $20 | $2 | $25 | $50 | $75 |
 
 Until 2026-11-01 the page printed one cache-write column, at the figure it
@@ -150,7 +181,7 @@ assumption the line rests on, not a reading).
 | Sonnet subagents (sweep readers, investigations) | Claude Sonnet 5.5 | $3 |
 | Haiku subagents, dispatch reported at 100,000 tokens or fewer | Claude Haiku 5.5 | $0.15 |
 | Haiku subagents, dispatch reported above 100,000 tokens | Claude Haiku 5.5 | $0.75 |
-| Astra (Codex CLI) | `gpt-6-astra` | none — priced per bucket from its reported usage (above) |
+| Astra (Codex CLI) | `gpt-6.3-astra` | none — priced per bucket from its reported usage (above) |
 
 Haiku has two list tiers, by prompt length, and the harness reports one
 total per dispatch with no prompt/output split — so the total is the
