@@ -273,6 +273,10 @@ how I behave → here; shared truth → `AGENTS.md` / `docs/ai-context/` /
     unconfirmed, with what to do if it opens the wrong page. The rule is
     [`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md),
     *Directions to David name the place in full*.
+17. **Every time he reads is in Mountain time, never UTC** (David,
+    2026-12-17): the rule is [`agents-core.md`](agents-core.md), *Working
+    agreement with David*, where it binds Codex as well; I convert before
+    anything he reads is written.
 
 ## Advice is independent, or it is worthless
 

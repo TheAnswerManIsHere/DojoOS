@@ -53,6 +53,12 @@ reported, and a bugfix's regression test is never such a choice (`working-modes.
 Full working rules:
 [`docs/ai-context/agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md).
 
+**Every time David reads is in Mountain time, never UTC** (David, 2026-12-17) — every agent, every surface he reads —
+labelled MST or MDT as the date requires: a timestamp from GitHub, a log or a
+schedule is converted before it goes into chat, a PR body, a report or an issue
+comment. A tool input that needs UTC or an IANA zone still takes it; only what
+he reads changes.
+
 **Two working modes — the ceremony in force is always visible, never silent.**
 Default is **feature mode** (plan → approval → full build → PR). **Bugfix
 mode** is a lightweight fix-and-commit path. For Codex, David turns it on by
