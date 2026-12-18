@@ -22,6 +22,9 @@ prototype phase, Discovery → Planning → 🛑 Plan approval for its first
 version, then Coding → 🛑 his feedback → Coding, with no code review and no
 UAT
 ([`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26)).
+Plan approval is a 🛑 only for a plan the start test sends to him; one that
+passes goes from Planning straight to Coding on his standing approval
+(`agent-working-rules.md`, *Plan-before-implementation rule*).
 This skill reads from **outside** any session, using GitHub as the shared
 substrate — no session memory required — so it is best run cold in a fresh session,
 not inside a long existing thread.
@@ -392,7 +395,7 @@ David-gate value (`waiting:david`):
   releases it". A push that came before a round's assessments is never this
   gate: the review gate only notes it. The structural examples:
   "scope agreed in outline, waiting on your go-ahead before the plan is
-  drafted" / "plan v3's summary delivered in chat, waiting on your approval" /
+  drafted" / "plan v3's summary delivered in chat, waiting on your approval because <the start-test line that failed>" /
   "merged — UAT section on PR #<N> — <title>, not yet run". Read the PR body for
   its `## UAT` section (or `docs/tests/UAT/` on `main` for a PR merged
   before 2026-10-21) before claiming no script exists.

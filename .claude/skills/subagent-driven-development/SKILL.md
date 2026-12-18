@@ -29,7 +29,7 @@ escalate" reaches me, not David** (2026-10-11): a technical escalation —
 multiple valid approaches, uncertainty about an approach — is a reversible
 choice I settle on my recommendation and record, under
 [`agent-working-rules.md`](../../../docs/ai-context/agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10);
-only product or plan ambiguity is relayed to him.
+only a product or plan ambiguity the question test makes his (*Which question is his*, same file) is relayed to him.
 
 **Narration:** between tool calls, narrate at most one short line — the
 ledger and the tool results carry the record.

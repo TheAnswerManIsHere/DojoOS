@@ -169,7 +169,9 @@ findings, before anything is written for them.
       A purely technical disagreement that survives is the Fable assessor's to
       settle, with its reasoning recorded. **Intended behaviour and any accepted
       user-facing shortfall go to David** as a 🛑 with a push notification —
-      where no settled decision already covers them; a consequence a settled
+      where no settled decision already covers them and the question test makes
+      them his (`agent-working-rules.md`, *Which question is his*; one it calls
+      obvious I answer on my recommendation and report); a consequence a settled
       decision reaches is settled with it, and the thread reply names the
       decision (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*) — and
       stay open until he answers — a later clean round never clears them, and

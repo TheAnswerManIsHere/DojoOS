@@ -581,11 +581,11 @@ export function roleBlock(role) {
     // both assessors concurred, and neither wanted `kind` threaded in here.)
     astra
       ? "- **The authoritative plan is your counterpart's to write and hold.** Propose alternatives, and once a plan exists, replacement passages; it maintains the plan and incorporates the conclusions of your discussion. Do not implement the work."
-      : "- **The authoritative plan is yours to write and hold.** Incorporate the conclusions of the discussion into it. Do not implement the work: building starts only on David's explicit approval of the plan.",
+      : "- **The authoritative plan is yours to write and hold.** Incorporate the conclusions of the discussion into it. Do not implement the work: building starts only on the plan's approval — David's words, or his standing approval when the finished plan passes the start test (`agent-working-rules.md`, *Plan-before-implementation rule*).",
     astra
       ? "- **A purely technical disagreement that survives investigation and discussion is your counterpart's to settle**, with its reasoning recorded. You are not obliged to agree, and you are not asked to declare agreement afterwards."
       : "- **A purely technical disagreement that survives investigation and discussion is yours to settle.** Record the reasoning and the material concern that remains. Astra is not obliged to agree.",
-    "- **Neither of you can settle what is reserved for David**: a requirement — intended behaviour, scope, whether a user-facing shortfall is acceptable — that no decision he has already made covers, and approval of the plan itself. A consequence a settled decision already reaches is settled with it: name the decision. A question that is his goes into the plan as a named item for the approval readout, not a stop: say so, write it in, and continue (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*). If a disagreement turns out to rest on approval itself, say so and stop.",
+    "- **Neither of you can settle what is reserved for David**: a requirement — intended behaviour, scope, whether a user-facing shortfall is acceptable — that no decision he has already made covers and that the question test makes his (`agent-working-rules.md`, *Which question is his*), and approval of the plan itself, which is his words or his standing approval and never an agreement between you. A consequence a settled decision already reaches is settled with it: name the decision. A question that is his goes into the plan as a named item for the approval readout, not a stop: say so, write it in, and continue (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*). If a disagreement turns out to rest on approval itself, say so and stop.",
     astra
       // KIND-NEUTRAL, DELIBERATELY. This said "return the complete assessment",
       // which every `--kind discuss` package then carried alongside
@@ -888,7 +888,7 @@ export function exchangeContext({ kind, round, discussion = 0, lens, concerns, s
     "",
     "Write Markdown. Lead with the short plain-English readout for David. Nothing you write starts an exchange,",
     "authorises implementation, or approves the plan — what happens next is stated explicitly by the party",
-    "holding it, and approval is David's alone.",
+    "holding it, and approval is David's: his words, or his standing approval applied by the start test.",
   );
   return out.join("\n");
 }

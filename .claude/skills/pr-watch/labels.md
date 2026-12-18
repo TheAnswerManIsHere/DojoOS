@@ -28,7 +28,8 @@ workstream whose UAT run found it, or nothing when David asked in chat
   assessed pass and its batch are mine to run.
 - **Codex posts findings, I start responding** → `waiting:claude`.
 - **I post the next round's `@codex review` trigger** → `waiting:codex`.
-- **Intended behaviour or an accepted user-facing shortfall goes to David**
+- **Intended behaviour or an accepted user-facing shortfall that the
+  question test makes his goes to David**
   (step 3.5, in `assessments.md` — a purely technical fork is settled in the loop, never
   escalated) → `waiting:david`; `stage:code-review` stays put — the stage
   hasn't moved, but the turn has. **The review gate's waiver is asked** (step

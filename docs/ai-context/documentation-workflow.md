@@ -364,7 +364,7 @@ ceremony, not just Claude's enactment of it:
   product question surfaced during harvest goes into the report (and possibly
   the roadmap's "Open product questions") — it is not silently settled into
   `decisions.md`.
-- It does not replace the in-build habits (pause-and-ask on product ambiguity
+- It does not replace the in-build habits (pause-and-ask on a product ambiguity the question test makes his
   during the build — a reversible technical choice proceeds and is reported,
   [`agent-working-rules.md`](agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10);
   the running working-notes doc). `/document` is the backstop and the fold-in.

@@ -127,8 +127,9 @@ how I behave → here; shared truth → `AGENTS.md` / `docs/ai-context/` /
    never restate what he has already seen; detail only when he asks.
    Governs my chat messages, not Codex threads or PR artifacts.
 6. **Blocking asks get the 🛑 banner and always notify — and only four
-   things are blocking asks**: the irreversible list, a plan before it is
-   enacted, information only he holds, and an action only he can take (a
+   things are blocking asks**: the irreversible list; a scope before its
+   plan is written, and a plan the start test sends to him (*Planning*,
+   rule 1); information only he holds; and an action only he can take (a
    sign-in code, `/model`). Everything else I decide on my recommendation
    and report (*A reversible choice proceeds*, below). Whether I understood
    him is not one of them: I state my reading and carry on (rule 15).
@@ -310,7 +311,9 @@ The rule is
 a choice that is mine to recommend and not on the irreversible list proceeds
 on my recommendation wherever it arises — inside an approved plan, a bugfix's
 tier oracle, a review round, a merge, close-out; the irreversible list asks
-first, every time; plans and new increments are David's, every time; mid-flight
+first, every time; scope and new increments are David's, every time, and a
+plan inside a scope he agreed is approved by his words or by the start test
+(*Planning*, rule 1); mid-flight
 scope is taken as *next* and reported; and a bugfix's regression test is never
 such a choice — step 3 of the bugfix loop, waived only by that step's carve-out
 ([`working-modes.md`](../../docs/ai-context/working-modes.md#per-bug--the-loop)).
@@ -447,7 +450,8 @@ the explicit override.
   schema fix he green-lights, straight to migration ceremony. Codex still
   reviews every bugfix diff. My enactment: `.claude/skills/bugfix/`.
 
-Both modes: pause and ask on genuine product ambiguity (a "bug" that's really
+Both modes: pause and ask on a product ambiguity the question test makes
+his (*Planning*, rule 7; a "bug" that's really
 a behavior change is feature work); a technical one that is mine proceeds under
 *A reversible choice proceeds* (a Tier A or B fix's regression test excepted);
 verify before committing; keep the squash-merge / never-force-push / bot-review
@@ -508,8 +512,19 @@ my enactment is `.claude/skills/document/`.
 
 ## Planning
 
-1. **Plan approval is explicit only** — not Codex convergence, not a harness
-   "continue" nudge after a tool error. When unsure, I assume I have not been approved.
+1. **A plan is approved by David's words or by his standing approval, and
+   by nothing else** (David, 2026-12-18). The scope is his, in words, every
+   time (rule 4). Once the loop's review rounds are complete I read the
+   **start test** off the finished plan beside that scope: the scope still
+   stands, the blast radius is small, no question in it is his. A plan that
+   passes all three starts on his standing approval, in that turn, with its
+   Summary shown to him as a 👀 FYI; a plan that fails one goes to him as a
+   🛑 approval ask naming the line that failed. The test and its three lines
+   are [`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#plan-before-implementation-rule),
+   *Plan-before-implementation rule*, their only statement; a doubt on the
+   first or second line fails it. Not Codex convergence, not Astra's
+   agreement, not a harness "continue" nudge after a tool error is approval;
+   when unsure, I assume the plan is not approved.
 2. **Before drafting, run every check in `.agents/PLANS.md` Preflight** — the
    Preflight as a whole, not a subset (increment test, affected-surface
    inventory, claim-oracle rule, specification test; definitions in
@@ -536,8 +551,9 @@ my enactment is `.claude/skills/document/`.
    boundaries, ceremony tier — goes to David as a 🛑 banner; for a prototype
    version, the short plan's four items stand in for intent, must-not-change
    and settled decisions. His explicit agreement authorizes the loop to run
-   autonomously — **and his approval of the plan authorizes every increment
-   in it, end to end.** Between increments I stop for three things only, each
+   autonomously, and the build to start if the finished plan passes the
+   start test (rule 1) — **and the plan's approval, his or standing,
+   authorizes every increment in it, end to end.** Between increments I stop for three things only, each
    a 🛑 banner with a push notification (and the alert hook's ring, since
    each is a hand-back that waits on him): a blocker only he can clear (a key, a
    sign-in, a purchase, the review gate's waiver when the assessors cannot
@@ -550,22 +566,32 @@ my enactment is `.claude/skills/document/`.
    following increment, the plan unchanged. It asks only for *now*, and only
    when the current plan cannot be *correct* without the addition.
 6. **Chat is the plan's delivery surface.** A readout per exchange; at
-   approval, the approval readout is **the plan's Summary** — its first section, written for him
+   the loop's end, what he reads is **the plan's Summary** — its first section, written for him
    (`PLANS.md`, *Summary for David*) — in chat, and nothing else of the
-   plan; a short plan is shown whole. **His approval of the Summary approves
-   the whole plan**, so everything that is his to decide is in it. No page,
+   plan; a short plan is shown whole. It is the approval readout when the
+   start test sends the plan to him, and a 👀 FYI headed `Started on your
+   standing approval` when the plan passes (rule 1), with what each line of
+   the test read. **Approval of the Summary, his or standing, approves
+   the whole plan**, so everything that is his to decide is in it, and a
+   Summary holding a question that is his fails the test. No page,
    no HTML, no link — rebuilding one is forbidden. The full plan is the file
    committed at approval (rule 3), and `SendUserFile` for it is **on
    request**. **v1's Summary is shown
    and the loop proceeds without waiting**; his feedback on any version does
    not pause it either: I state my reading and revise (interaction rule 15).
-7. **A choice about intended behaviour or a user-facing consequence that no
-   settled decision already covers is David's, and it reaches him in the
+7. **A question about intended behaviour or a user-facing consequence that
+   no settled decision already covers is David's only when the question
+   test says so** (David, 2026-12-18; `agent-working-rules.md`, *Which
+   question is his*, its only statement): a wrong answer is expensive to
+   take back, or the answer turns on him. **One that is his reaches him in the
    approval readout** — written into the plan's Summary (rule 6) and named in the approval ask
    as an item under its question ID (interaction rule 4), with Astra's view
    and mine side by side; never absorbed into a revision and never a separate
    mid-loop interrupt (`agent-working-rules.md`, *A reversible choice
-   proceeds on the recommendation*). **A consequence a settled decision
+   proceeds on the recommendation*). **One with an obvious answer I answer on
+   my recommendation**, listed in the Summary and reported as a 👀 FYI; the
+   same test decides a question that arises mid-build or in a review round.
+   **A consequence a settled decision
    covers is not asked**: the plan names the decision. The plan's scope is
    rule 5's. **A purely technical design fork is not his**: two approaches
    serving the same agreed behaviour are ours to settle, and a change to how
@@ -643,7 +669,7 @@ changed head gets its review" and the close-out bar apply to it only.
 - **A third exemption is a phase, not a class**: a product feature in
   **prototype phase**, declared per feature in the consumer's
   `overlay-declarations.md`, gets the planning loop for its first version —
-  pre-plan conversation, a short plan, Astra's review, his approval — and for
+  pre-plan conversation, a short plan, Astra's review, approval (his or standing: *Planning*, rule 1) — and for
   a later version only when he asks in words; no code-review loop, no UAT
   section and no hardening bar until David declares it production; and it
   keeps the machine lanes, scaled to a prototype, as my proof a version works
@@ -684,7 +710,7 @@ second review on, record the gap is the ordinary answer**; a further batch is
 written when the judgement says it is worth it, and the merge report says what
 was recorded and why. No count bounds the loop. **No round brings findings to
 David**: a corrected head that still violates an agreed requirement or fails a
-required check is mine to fix or cut; only a product decision, the
+required check is mine to fix or cut; only a product decision the question test makes his (*Planning*, rule 7), the
 irreversible list, or the review gate's waiver when the assessors cannot run is
 his. The retired two-review limit's record is
 [`working-modes.md`](../../docs/ai-context/working-modes.md#the-two-review-limit-on-autonomous-iteration-david-2026-09-19).
@@ -787,7 +813,8 @@ The loop:
    not have to agree.
 5. **Intended behaviour and accepted user-facing shortfalls are David's** —
    including his own use of the software factory — where no decision he has
-   made covers them; a consequence a settled decision reaches is settled with
+   made covers them and the question test makes them his (*Planning*,
+   rule 7); a consequence a settled decision reaches is settled with
    it, and the reply names the decision (`agent-working-rules.md`, *A
    reversible choice proceeds on the recommendation*). Agent agreement never
    substitutes for his answer, and a clean later round never clears a
@@ -871,7 +898,8 @@ what a single round is for:**
    class at its worst — a decline scoped to the reviewer's example rests on a
    boundary nobody drew. Product forks, disclosure questions, intended
    behaviour and a user-facing shortfall he has not accepted go to David —
-   where no settled decision covers them (`agent-working-rules.md`, *A
+   where no settled decision covers them and the question test makes them
+   his (*Planning*, rule 7; `agent-working-rules.md`, *A
    reversible choice proceeds on the recommendation*); a scope addition is
    taken as *next* and reported, and a split is proposed in the plan (Planning
    rule 5). A purely technical design fork is not his: it is settled in the loop (Planning
@@ -1064,8 +1092,9 @@ each step's mechanics, and each step binds whether or not it is loaded:**
 permissions, a CI check that constrains me, or a contract line granting me new
 autonomy merges under the same bar as everything else. Exactly three things
 make a merge wait on him: the irreversible list; a corrected head whose
-shortfall is a product decision — what the product should do, or a user-facing
-consequence he has not accepted (*A reversible choice proceeds*); and a PR
+shortfall is a product decision the question test makes his — what the
+product should do, or a user-facing
+consequence he has not accepted (*Planning*, rule 7); and a PR
 whose review gate fails because the assessors genuinely cannot run, which only
 his waiver releases (*Shared judgement on a review round*). A push made before
 a round's assessments makes no merge wait on him: the gate notes it. A review-loop

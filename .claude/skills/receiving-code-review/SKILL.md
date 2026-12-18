@@ -32,7 +32,9 @@ ship gate, with record-the-gap the ordinary answer from the second review on,
 and the builder decides when to stop. **And "ask before assuming" below is read
 with the fleet's ask/decide boundary** (2026-10-11): a finding whose intent
 is unclear about what the product should do goes to David — where no settled
-decision already covers it; one a settled decision reaches is answered by
+decision already covers it and the question test makes it his
+(`agent-working-rules.md`, *Which question is his*; one with an obvious
+answer is answered and reported); one a settled decision reaches is answered by
 naming the decision — a technical
 reading that is mine to recommend and a corrective commit would undo
 proceeds on the recommendation and is reported, never asked

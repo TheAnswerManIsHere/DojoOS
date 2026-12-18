@@ -3,7 +3,7 @@ name: fable-build-report
 description: "The build report, on demand only (David, 2026-10-21; made on-demand and cut to essentials 2026-11-25). Explains one unit of work to David -- a product owner who cannot read code -- in simple plain English, read from the unit's own material on GitHub: what was built, whether it agrees with the builder's account, anything it questions, and what is next. Holds no authority: it writes to David, and nothing in the build or merge path reads its answer."
 tools: ToolSearch, mcp__github__issue_read, mcp__github__list_issues, mcp__github__pull_request_read, mcp__github__list_commits, mcp__github__get_commit, Write
 model: claude-fable-5-2
-effort: xhigh
+effort: medium
 ---
 
 <!--

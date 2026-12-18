@@ -1,6 +1,6 @@
 ---
 name: plan-review-loop
-description: Use in feature-building mode once the pre-plan conversation has settled intent, or whenever a plan needs to be delivered to David for approval. Runs the planning loop in-session — Astra and I develop the plan together as peers, reading one contract, with the next action stated by me rather than derived from an assessment. No plan-review PR and no page; everything reaches David in chat, and the approved plan is committed on its feature branch. NOT for bugfix mode, which skips planning entirely.
+description: Use in feature-building mode once the pre-plan conversation has settled intent, or whenever a plan needs to be delivered to David — for his approval, or shown as it starts on his standing approval. Runs the planning loop in-session — Astra and I develop the plan together as peers, reading one contract, with the next action stated by me rather than derived from an assessment. No plan-review PR and no page; everything reaches David in chat, and the approved plan is committed on its feature branch. NOT for bugfix mode, which skips planning entirely.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -201,8 +201,8 @@ class. The failure's signature is an exit marker of `1` with no log.
 Naming it per round stops one exchange's marker reading as another's
 completion; deleting it stops a retry of the same exchange reading the previous
 attempt's marker. Getting this wrong can make the agent relaunch, and two
-`xhigh` processes then write the same attempt path and both promote it. An
-exchange runs about ten minutes at `xhigh`, and a foreground run that gets cut
+`strongestCodex` processes then write the same attempt path and both promote it. An
+exchange ran about ten minutes at `xhigh` (measured before the pin moved to `high`), and a foreground run that gets cut
 off loses the whole exchange. Absolute paths inside the `bash -c`; the working
 directory does not survive into the detached child the way you expect. The rest
 of the traps are in
@@ -226,7 +226,7 @@ stamped on the exchange so David reads it. Silence is what is refused.
 **A disagreement costs one question, not a round trip through the whole loop.**
 No plan edit, no new round, no commit:
 
-**Detached, like every exchange after scope** — it is the same `xhigh` process
+**Detached, like every exchange after scope** — it is the same `strongestCodex` process
 with the same package, and a foreground run that gets cut off loses it:
 
 ```
@@ -299,7 +299,9 @@ wrong. Do not use it to relitigate something I simply dislike.
 
    The vocabulary is `investigate | scope | assess | discuss | revise |
    present-to-david`. **There is no `approve`** — approval is not something this
-   loop can do.
+   loop can do: `present-to-david` ends it, and the start test
+   (*Close-out*, item 1) then says whether the Summary goes to him as an
+   approval ask or as the notice that the build has started.
 
 4. **Do it.** A revision is class-level: a concern names an instance, the fix
    owes the class. Name the class in the `response` and sweep for siblings
@@ -308,12 +310,14 @@ wrong. Do not use it to relitigate something I simply dislike.
 **There is no stop rule to compute and no round budget.** The loop ends when the
 judgement is that nothing more is worth writing, and that judgement is mine,
 stated in an action block. Nothing stops the loop for David before
-the plan itself: a choice that changes intended behaviour or a user-facing consequence
-no settled decision covers is written into the plan and named in the approval
-readout, not asked mid-loop, and a consequence a settled decision reaches is
+its end: a question the question test makes his (`agent-working-rules.md`,
+*Which question is his*) is written into the plan and named in the approval
+readout, not asked mid-loop; one that test calls obvious is answered on my
+recommendation and listed in the Summary; and a consequence a settled decision reaches is
 not asked at all (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*); a scope addition is taken as *next* and
 reported, and only one the plan cannot be correct without asks; a split is
-proposed in the plan he approves; and a disclosure
+proposed in the plan, and one that changes what he agreed fails the start
+test's first line; and a disclosure
 question is his (`workstream-tracking.md`, the canonical check). A purely
 technical fork between two approaches to agreed behaviour is none of these.
 
@@ -335,8 +339,10 @@ material, that is mine to supply and re-run — never convergence.
 
 ## What never gets settled inside the loop
 
-- **A choice that changes intended behaviour or a user-facing consequence no
-  settled decision already covers.** Astra may critique the idea itself, and
+- **A choice about intended behaviour or a user-facing consequence that no
+  settled decision already covers and the question test makes his**
+  (`agent-working-rules.md`, *Which question is his*; one it calls obvious I
+  answer and list in the Summary). Astra may critique the idea itself, and
   when it does, that goes into the plan as an **item in the approval
   readout, under its question ID (`claude-core.md`, interaction rule 4), carrying its view and mine side by side** — never absorbed into a
   revision, and never a separate mid-loop question; a consequence a settled
@@ -347,7 +353,9 @@ material, that is mine to supply and re-run — never convergence.
   how an oracle requirement is verified, keeping the property it proves, is
   such a fork; a change to the requirement is his (same section).
 - **Approval of the plan itself, and his own use of the software factory.**
-  His, always — given on the readout, which is why the items above go there.
+  His — in words on the readout, or by his standing approval when the plan
+  passes the start test, which is read off the plan and never agreed between
+  Astra and me (*Close-out*, item 1).
 - **A scope addition.** Any revision that would introduce a new mechanism — a
   table, a role, a config domain, an endpoint — is taken as *next* and
   reported; it is a question for David only when the plan cannot be correct
@@ -355,7 +363,7 @@ material, that is mine to supply and re-run — never convergence.
 
 **A purely technical disagreement that survives investigation and discussion is
 mine to settle**, with the reasoning recorded, and Astra is not obliged to
-agree. Record it as `settled-over-dissent` and name it in the approval ask. That
+agree. Record it as `settled-over-dissent` and name it in the Summary, whichever way the plan is approved. That
 state exists so the decision stays readable and can be revisited if new evidence
 arrives.
 
@@ -403,21 +411,37 @@ as the human fallback, and I say plainly when I am on it.
 **Everything reaches David in chat. There is no page** — no Artifact, no HTML,
 no link.
 
-1. **The approval ask, in chat**, as a 🛑 ask (`claude-core.md`, interaction rule 6: a plan before it is enacted is one of the four): **the plan's Summary, verbatim** — the *Summary for David* section of `PLANS.md`, and nothing else of the plan (a prototype's short plan is shown whole).
+1. **The start test, then the Summary in chat.** When the loop's review
+   rounds are complete I read the start test's three lines off the finished
+   plan beside the scope as he agreed it (`agent-working-rules.md`, *The
+   start test*, its only statement), with Astra's concluding reading of the
+   same three lines beside mine (`planning-contract.md`, section 7).
+   **A plan that passes starts on his standing approval**: the Summary goes
+   to him as a 👀 FYI in the turn the build starts, headed `Started on your
+   standing approval`, with one line per test line saying what it read, and
+   a line where Astra read one differently; nothing waits, and items 4 and 5
+   run in that turn. **A plan that fails a line is the approval ask**, as a
+   🛑 ask (`claude-core.md`, interaction rule 6) whose first lines name the
+   line that failed and why. Either way what he reads is **the plan's Summary, verbatim** — the *Summary for David* section of `PLANS.md`, and nothing else of the plan (a prototype's short plan is shown whole).
    The Summary already carries what will be built and what is excluded, how
    success will be checked, anything still needing his decision — each such
    question under its ID, the same one it carries in the plan's *Questions for
    David* — and any accepted trade-off or tie I settled over a dissent, with
-   its practical implication. **His approval of it approves the whole plan**,
-   so before the ask I re-read the Summary against the final detail: anything
-   that is his and missing from it is added first. He should not have to
-   reconstruct the conversation, or read the detail, to approve.
+   its practical implication. **His approval of it, in words or standing, approves the whole plan**,
+   so before the test I re-read the Summary against the final detail: anything
+   that is his and missing from it is added first, and it then fails the
+   test's third line. He should not have to
+   reconstruct the conversation, or read the detail, to approve or to follow
+   what started.
 2. `SendUserFile` for the plan document is **on request**, not the default.
-3. **Plan approval is explicit only.** Nothing else counts — not Astra's
+3. **A plan is approved by his words or by the start test's pass, and by
+   nothing else** — not Astra's
    agreement, not an empty ledger, not a harness nudge after a tool error. When
-   unsure whether I have been approved, I assume I have not. The scope gate
-   authorized the loop to *develop* without check-ins, never to build.
-4. **At approval, the plan is committed on its feature branch**
+   unsure whether a line of the test holds, it does not, and the plan goes to
+   him. The scope gate
+   authorized the loop to *develop* without check-ins; it authorizes the
+   build only through that test.
+4. **At approval — his words, or the start test's pass — the plan is committed on its feature branch**
    (`claude-core.md` Planning rule 3). Run the canonical
    disclosure check (`workstream-tracking.md`, *Sensitive /
    disclosure-carve-out workstreams*) on the approved text. If it passes,
@@ -454,6 +478,13 @@ digest** (`claude-core.md` Pull requests rule 4):
 Oracle source: PLAN_<SLUG>.md, sha256 <the 64-char digest>, approved by David <YYYY-MM-DD>
 ````
 
+A plan that started on his standing approval says so in place of the last
+clause, and names the day he agreed the scope:
+
+````markdown
+Oracle source: PLAN_<SLUG>.md, sha256 <the 64-char digest>, standing approval <YYYY-MM-DD>, scope agreed by David <YYYY-MM-DD>
+````
+
 A plan that failed the disclosure check keeps the same line, digest taken at
 approval, with `, private path` appended: the file is not committed, and the
 digest pins the text the private item holds.
@@ -467,6 +498,8 @@ the line as above (rules 3 and 4; the `prototype` skill's ceremony bullet):
 Oracle source: prototype phase — <feature>, <questions file>; PLAN_<SLUG>.md, sha256 <digest>, approved by David <YYYY-MM-DD>
 ````
 
+(or, started on his standing approval, the same closing clause as above: `standing approval <YYYY-MM-DD>, scope agreed by David <YYYY-MM-DD>`)
+
 **Take the digest from the plan file as it stands at the moment David approves
 it** — `sha256sum docs/plans/PLAN_<SLUG>.md` — and never by copying an
 exchange's `planSha256`. Agreed edits reach David without another assessment,
@@ -478,7 +511,7 @@ none, because the line claims to pin what he approved.
 An exchange's `planSha256` still identifies what *that exchange* assessed, which
 is a different and still useful fact.
 
-**What the line does not establish: that David approved.** It records which
+**What the line does not establish: that the plan was approved, either way.** It records which
 text the PR claims was approved, so a plan-backed PR cannot silently claim an
 approval it never names; nothing checks it but a reviewer reading it. The real
 boundary is item 3 above — an operating instruction, with nothing mechanical
@@ -514,8 +547,8 @@ this at the scope gate, before the first label below is touched:
    starts, exactly as at the flip minus the registry change, so the issue is
    reused rather than duplicated. A prototype's **first version** has no
    special entry: its issue is a `queue:` item or nothing, so steps 2 and 3
-   promote or open it like any feature's, and David's approval returns it to
-   `stage:coding` (below).
+   promote or open it like any feature's, and the plan's approval, his or
+   standing, returns it to `stage:coding` (below).
 2. **Otherwise check the backlog first**, per
    [`workstream-tracking.md`](../../../docs/ai-context/workstream-tracking.md).
    This may be exactly a `queue:`-labeled item David is now starting. If a
@@ -533,17 +566,21 @@ this at the scope gate, before the first label below is touched:
 - **David agrees the scope** → `waiting:claude`, and it stays there while
   the loop runs. **There is no `waiting:codex` state**: an exchange is a local
   process I am waiting on, so I am the holder through every exchange.
-- **The approval ask posts** → `waiting:david`.
+- **The plan passes the start test** (*Close-out*, item 1) → straight to
+  `stage:coding`, `waiting:claude`, in the turn the build starts; it never
+  holds `stage:plan-approval` or `waiting:david`.
+- **The plan fails a line and the approval ask posts** →
+  `stage:plan-approval`, `waiting:david`.
 - **David approves** → `stage:coding`, `waiting:claude`.
 
-### And at approval, if the plan ships in phases: write the checklist
+### And at approval, his or standing, if the plan ships in phases: write the checklist
 
 **This is this loop's one phase obligation, and nothing else performs it.**
 `workstream-tracking.md`'s ownership table assigns the Phases checklist to this
 skill by name, at exactly this moment; there is no second trigger that would
 catch a miss.
 
-At David's approval of a **phased** plan, write the **Phases checklist** into the
+At the approval of a **phased** plan — David's words, or the start test's pass — write the **Phases checklist** into the
 parent workstream issue's body, with *every* phase listed and each marked `not
 yet opened`. Writing only the phases that start immediately defeats the point:
 the checklist is the sole durable record of what the feature still owes, and a
@@ -554,8 +591,10 @@ first.** Its lifecycle ends at this approval handoff and does not run again for
 phase 2 onward, so putting phase-opening here would work by accident for phase 1
 and silently fail for every phase after it.
 
-**A split is proposed to David, never declared silently.** The checklist is
-written *after* he approves the phased shape.
+**A split is proposed to David, never declared silently**: phases the scope
+he agreed already holds pass the start test, and a split it does not hold
+fails the first line and goes to him. The checklist is
+written *after* the phased shape is approved, either way.
 
 ## What this skill no longer does
 
