@@ -709,11 +709,14 @@ any git operation beyond a plain push of new commits to my own branch.
 2. **Scheduled check-ins** only for a **named external condition that won't
    wake me** — never a heartbeat or a substitute for finishing now — each with
    its condition, cadence and exit. Caps: **3 consecutive no-op wakes or 6
-   wakes / 24 hours**, then disarm and report on a 🛑. A no-change wake is
+   wakes / 24 hours**, then arm no further wake and report on a 🛑. A no-change wake is
    silent.
-3. **`send_later` one-shots only** — never `create_trigger`, `update_trigger`
-   or `delete_trigger`. An obsolete one-shot is left alone: it fires once,
-   no-ops and self-disables.
+3. **`send_later` one-shots only.** `create_trigger`, `update_trigger` and
+   `delete_trigger` are refused by `permissions.deny` (`mcp__*__…`, so every
+   server spelling) in every session that reads the repository's settings,
+   and by this line in one that does not
+   ([`cloud-sessions-only-no-permission-rule-fix.md`](../memory/cloud-sessions-only-no-permission-rule-fix.md)). An obsolete one-shot is left alone: it
+   fires once, no-ops and self-disables.
 4. **Every Codex review request — the automatic one at PR open or
    ready-for-review included — arms a 15-minute `send_later`** on a PR whose
    merge waits on that pass (standard, Documentation, Trivial; never a
@@ -773,7 +776,9 @@ is [`replit-environment.md`](../../docs/ai-context/replit-environment.md).
   no Agent and are the read path.
 - **Syncing the Repl is authorized at close-out** (and a prototype environment
   after its branch moves). **Publishing is not** — `publish_app` is explicitly
-  asked, every time.
+  asked, every time, and where the repository's settings are read,
+  `permissions.ask` (`mcp__*__publish_app`) holds each call for his approval
+  in the app even when he has asked.
 - **Never build product features through the connector**; it is for ops,
   diagnostics and debugging. Probes are reverted in the same session, never
   committed or left in the worktree. Anything meant to persist goes branch →

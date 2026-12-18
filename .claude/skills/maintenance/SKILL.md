@@ -99,6 +99,14 @@ triggers the manual path.
   failing then passing on re-run = flaky — name it), and unusually slow
   runs. A flaky test that shows up twice across maintenance runs should
   graduate to a fix task, not stay a report line.
+- **Read the `main` ruleset's required checks, and report any not pinned to
+  GitHub Actions** (KITT #370): `gh api repos/{owner}/{repo}/rulesets`, then
+  each ruleset's `required_status_checks`; every entry should carry
+  `"integration_id": 15368`. One without it accepts a status anyone with
+  write access can post, this session included, so a builder could mark its
+  own `Review gate` green. Report it worst-news-first and recommend pinning
+  it; the ruleset is David's, set in the repository's settings (KITT's
+  `docs/consuming-repos.md`, step 3).
 
 ## 4. Deferred-work backlog triage
 
@@ -232,6 +240,20 @@ records. From the merged-PR list for the window:
   comparison convert tokens with that table, so an old copy misprices them
   until that sync; a page
   that cannot be fetched keeps its old rows and date, and the report says so.
+
+- **A prompt audit after a model change** (KITT #370). A model change is
+  observable, not recalled: a PR merged in the window changed the `models`
+  block of `.agents/machinery.json`, the `model` key of
+  `.claude/settings.json`, or the model ID `claude-core.md` names in *Model,
+  cost, and routing*. When one did, the report's closing 🛑 list asks David
+  to type `/doctor prompt-audit` in a session running on the new model. It
+  checks `CLAUDE.md` and the skills against the model running it and changes
+  nothing until told, and it is his to type: the harness refuses it from
+  the Skill tool, and its workflow is not to be copied by hand. Its findings
+  are weighed like any review's (`review-judgment.md`) and land through a
+  PR; in a consumer, a finding in a vendored file goes to KITT, never to
+  the copy. With no model change in the window the item is one line, and
+  nothing is asked.
 
 **Step 6c — the "how are we doing" conversation.** Narrate the numbers in a few
 plain sentences — not tables — and open the question David actually wants
@@ -441,12 +463,13 @@ How to run it:
 
 1. **Pick one rule** that asks me to *notice*, *remember*, *judge*, or *stay
    vigilant* — as opposed to one that fires on an event or is enforced by a
-   guard, a hook, or CI. Prefer rules that have been broken, restated, or
+   guard, a hook, CI, or a settings deny or ask rule. Prefer rules that have been broken, restated, or
    tightened more than once: the tightening count is the strongest available
    signal that judgment isn't carrying it.
 2. **Decide which of the two happens.** *Convert* when there is a real action
-   path to hang a check on (a CI step, a server-side ruleset, a schema field
-   the answer must fill) — a ruleset is the strongest form, because it cannot
+   path to hang a check on (a CI step, a server-side ruleset, a settings
+   `permissions.deny` or `permissions.ask` rule, a schema field the answer
+   must fill) — a ruleset is the strongest form, because it cannot
    fail open. *Delete* when there isn't one, or
    when the rule turns out to be advice rather than a contract. **Deleting is
    a legitimate outcome, not a failure to find a check** — an unenforceable
@@ -511,5 +534,6 @@ reports.
   check-ins* does not authorize this: a weekly ritual is a recurring
   heartbeat, not a wait on a named external state, and heartbeats are the
   one thing it rules out. So David invokes this manually. If he later opts
-  into a scheduled weekly routine, that decision changes this section — not
-  before.
+  into a scheduled weekly routine, that decision changes this section and
+  the settings' deny list, which refuses the tools that create a scheduled
+  task (`claude-core.md`, *Waiting* item 3) — not before.

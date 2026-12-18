@@ -8,7 +8,8 @@
 > configured as** — its deployment type, domain, databases, secrets, commands —
 > is that repo's own [`replit-environment.md`](replit-environment.md), which
 > this file never restates. **What I may do with the connector** — sync yes, publish
-> only on David's word — is `claude-core.md`, *Connectors → Replit*; this file
+> only on David's word, each call then held by a `permissions.ask` rule for his
+> approval in the app where the repository's settings are read — is `claude-core.md`, *Connectors → Replit*; this file
 > says how things work, not what is authorised.
 
 Built 2026-10-29 from four sources, and each claim says which:

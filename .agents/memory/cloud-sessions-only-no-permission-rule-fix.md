@@ -1,6 +1,6 @@
 ---
 name: David works only in cloud sessions — a settings permission rule is never the fix for a classifier refusal
-description: David uses only Claude Code cloud sessions, which do not honour the permission settings a local session would (David, 2026-12-05). So when the auto-mode classifier refuses an action, I never offer a `.claude/settings.json` change (an allow rule, a defaultMode) as the remedy. I report what was refused, finish what does not depend on it, and offer only steps he can take himself — an answer in words, the session's mode dropdown in the app, a click in Replit — or file the work for later.
+description: David uses only Claude Code cloud sessions, which do not honour the permission settings a local session would (David, 2026-12-05) — though a repository's deny rules were measured binding in a single-repository cloud session (2026-12-18). So when the auto-mode classifier refuses an action, I never offer a `.claude/settings.json` change (an allow rule, a defaultMode) as the remedy. I report what was refused, finish what does not depend on it, and offer only steps he can take himself — an answer in words, the session's mode dropdown in the app, a click in Replit — or file the work for later.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -51,13 +51,17 @@ What I do instead, in this order:
   settings file do not lift a classifier refusal in his sessions. The
   classifier's own refusal text suggests adding a permission rule; for him
   that suggestion is not actionable, and I do not pass it on.
-- **Not measured, and the public docs bear on it:** they say repository
-  permission rules, hooks and `env` are read in some cloud session shapes
-  (a single-repository session outside a project) and not in others (several
-  repositories, a project thread). Which shape his sessions take, and so
-  whether KITT's own `permissions.deny` and hooks apply in them, is
-  `unable to verify: reading the effective settings in one of his sessions of
-  each shape`.
+- **Measured for one shape, 2026-12-18 (KITT #370):** in a KITT cloud
+  session started on that one repository, outside a project, adding
+  `mcp__*__create_trigger` (and its two siblings) to `permissions.deny` in
+  KITT's `.claude/settings.json` bound at once: the harness withdrew the
+  three tools as "Denied by a permission rule", and its auto-mode rules list
+  named them. So a repository's deny rules do apply in that shape. The public
+  docs say they are not read in others (several repositories at the start, a
+  project thread); for those it stays `unable to verify: reading the
+  effective settings in one of his sessions of each shape`. None of this
+  changes the rule above: an allow rule is still no remedy for a classifier
+  refusal.
 
 ## The case that prompted it (KITT, 2026-12-05)
 
