@@ -179,10 +179,9 @@ The handoff comment is a fixed shape:
 **Live state that does not cross** — unpushed work being abandoned (never a
   file the destination needs: Step 2), PR subscriptions dropped, wakes
   disarmed, background tasks.
-**Still open** — undecided threads, each stated as the actual question; a
-  question already put to David keeps the ID it was asked under, and the
-  line ends with the highest question ID this session used, so the
-  destination continues from it (`claude-core.md`, interaction rule 4).
+**Still open** — undecided threads, each stated as the actual question,
+  with the ID it was asked under here; the destination numbers its own
+  questions from `Q1` (`claude-core.md`, interaction rule 4).
 **Durable learnings** — where they went, or "/document owed on #N".
 ```
 
@@ -296,9 +295,10 @@ The block carries these seven, in order:
    default first move: it briefs David from the issue record and the plan,
    and repairs stale tracking on the way).
 5. **Settled — do not re-open** — the inline list from the handoff comment,
-   then every question still open with David, under the ID it was asked
-   under, and the highest question ID this session used, so the new session
-   numbers on from it (`claude-core.md`, interaction rule 4).
+   then every question still open with David, each re-asked in the prompt
+   under a fresh ID counting from `Q1` with the old ID named once beside it
+   (`Q1`, asked here as `Q4`), so the new session's numbering starts clean
+   (`claude-core.md`, interaction rule 4).
 6. **First action** — one concrete instruction, not a menu.
 7. **Out of scope** — what this session is explicitly not doing, so it
    doesn't wander back into the workstream we just left.
