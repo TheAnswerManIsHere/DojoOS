@@ -655,7 +655,9 @@ until the #89 cut removed it; nothing dispatched now decides anything.)
 [`documentation-workflow.md`](documentation-workflow.md), in `claude-core.md`
 — applies to the standard loop and points back here for these two, and to
 *The prototype phase, per feature* below for the third thing outside the
-loop, which is a phase of a feature rather than a class of change.
+loop, which is a phase of a feature rather than a class of change. `claude-core.md`'s
+exempt-kinds table in *Review loops* summarises these bars for Claude Code
+and defers here on any conflict.
 
 **Trivial — "just do it."** **Only David declares it**, in words, for a
 specific change; no agent assigns it — save the display fix, which the builder
@@ -677,10 +679,15 @@ KITT #293; the gate's rule is `claude-core.md`, *Shared judgement on a
 review round*). No
 review of any kind is requested: no Codex round and no assessment — a stalled automatic pass gets one bare
 re-request, which restarts it rather than requesting a round (`claude-core.md`,
-*Waiting, and scheduled check-ins*, item 4). The change merges on green CI. Codex's automatic pass on PR-open
+*Waiting, and scheduled check-ins*, item 4). The change merges on green CI,
+once that automatic pass has returned to be read (a phase registry PR and a
+display fix do not wait even for that: *The prototype phase, per feature*,
+and *The display fix*, below). Codex's automatic pass on PR-open
 still runs; it is read for one thing, **a P1, which the builder judges and reports** —
 fixed in a named commit, or merged with the reason in the merge report
-(David, 2026-10-21; until then it held the merge for him) — and nothing else
+(David, 2026-10-21; until then it held the merge for him), or, on a display
+fix, which has usually merged before the pass lands, fixed forward in a new
+PR (*The display fix*, below) — and nothing else
 in it is acted on — save on a phase
 registry PR, where it is read for nothing, P1s included (*The prototype
 phase, per feature*, below; David, 2026-10-20). Each Codex thread is
@@ -701,7 +708,8 @@ is everything it touched** (the edit is local to that screen).
 
 **Six types qualify:** rewording existing text (labels, placeholders, error
 messages and alt text included); adding or removing static text or a static
-image; moving a section up or down on one screen; restyling one element on
+image; moving a section up or down on one screen, or moving one element
+within its section; restyling one element on
 one screen (spacing, size, colour, weight, alignment); swapping a static
 image or icon; and changing where a fixed link points.
 
@@ -709,13 +717,13 @@ A change of one of those types is Trivial by this standing declaration when
 **all five lines** hold, **read off the finished diff, never off the
 request**:
 
-1. **Presentation only.** The diff changes words, the order of whole blocks,
-   one element's styling, a static asset, or a fixed link's destination, and
+1. **Presentation only.** The diff changes words, the order of whole blocks
+   (or one element's place within its section), one element's styling, a static asset, or a fixed link's destination, and
    nothing else: no identifier, condition, data value, key or handler, and
    no control added or removed.
 2. **Local.** The edit is in that screen's own code — not a shared
-   component, a shared class, a theme or a design token — and a moved block
-   moves whole, its conditions and props untouched.
+   component, a shared class, a theme or a design token — and a moved block or
+   element moves whole, its conditions and props untouched.
 3. **Nothing reads it.** No code branches on the text, parses it or matches
    it, and it is not sent to an AI model — a prompt is behaviour. A test
    that asserted the old state is updated in the same diff and does not
@@ -726,7 +734,8 @@ request**:
    gave, or the builder's that he approved.
 
 **A move or a restyle carries one check of the builder's own**: the screen
-is opened in a browser at phone and desktop width before the merge, since he
+is opened in a browser at phone and desktop width before the PR opens
+(auto-merge leaves no later moment), since he
 usually sees one size. The PR body says what was looked at.
 
 **Five neighbours are named as not qualifying**, because each fails the
@@ -748,7 +757,14 @@ on an unreviewed fix, and independent display edits build on nothing); the
 body carries `Review class: trivial`, quotes this declaration, and lists
 each change — old → new for text, what moved or was restyled otherwise —
 with the UAT step that found it, if one did, and `Refs #N` for that run's
-workstream, and `Oracle source: no plan`; it merges under the Trivial rule above, P1 read included; and David looks at it once the merge is
+workstream, and `Oracle source: no plan`; **it merges on green CI without waiting for
+Codex's automatic pass** (David, 2026-12-18, KITT #367): auto-merge is
+enabled when the PR opens, or, where the repository does not allow it, the
+builder merges on the CI wake; the pass is read when it lands, and a P1 in it
+is fixed forward in a new PR and reported, since merging reaches only the
+Repl and publishing stays David's. A Codex outage therefore does not hold a
+display fix, and **no model switch is asked for**: Fable, Opus or the
+session's model writes it; and David looks at it once the merge is
 synced. No regression test, no blast-radius note and no harvest-notes comment
 are owed: lines 2 and 3 are the blast radius. Anything the builder would
 flag about it goes on the run's workstream issue, or in chat alone when he

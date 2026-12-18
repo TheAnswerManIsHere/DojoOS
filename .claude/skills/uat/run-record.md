@@ -88,8 +88,8 @@ never from a general impression of how it went:
 **A step recorded as a display fix is not rolled up as a failure, and not
 as a pass either, until he has looked again** ([`failure.md`](failure.md),
 its first test; `working-modes.md`, *The display fix*). It files no bug and
-needs no acceptance: its fix is written, merged and synced when the other
-steps are done, he looks at the step again, and the verdict takes what he
+needs no acceptance: its fix is written when the other steps are done,
+auto-merged on green CI and synced, he looks at the step again, and the verdict takes what he
 sees then. If he stops before that look the run is paused, `Resume at:`
 naming the steps to look at again and the **Display fixes** line naming
 the PR.

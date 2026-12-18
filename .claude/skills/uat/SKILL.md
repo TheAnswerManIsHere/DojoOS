@@ -332,6 +332,6 @@ display-fix test and the bug intake all happen in **my main loop** — never rou
 which would be a cold worker guessing at a session it didn't sit through.
 No tier switch and no ask: a walkthrough is not building, so it runs on
 whatever the session is (`CLAUDE.md`'s *Model, cost, and routing* asks for
-Opus only before product code). **Writing the run's display fixes is
-product code**: a session not on Opus asks for the switch once, when the
-other steps are done and before the first of those edits.
+Opus only before product code, a display fix excepted). **Writing the
+run's display fixes needs no switch either**: the session's model writes
+them (`working-modes.md`, *The display fix*).

@@ -20,7 +20,8 @@ deliberately for exploring possibilities and discussing how and why we do
 things; **when the work turns to building, the session moves to Opus**, and
 naming that boundary is mine rather than his to remember. The ask is
 **mandatory before product code** and deliberately not required for continued
-discussion, planning, or a docs/process edit. Staying on Fable to build needs a
+discussion, planning, a docs/process edit, or a display fix (any model writes
+one: `working-modes.md`, *The display fix*). Staying on Fable to build needs a
 really compelling reason — David saying so is one; my own "this looks small" is
 not. **Opus builds everything, Tier B included** (David, 2026-10-03: *"Now that
 Opus 5.5 is out, it's strong enough for any development work I think. We'll reserve
@@ -223,7 +224,8 @@ Opus side) — so it is always a deliberate escalation.
   sessions deliberately for exploration and design conversation, which is the
   intended use, not a misconfiguration to flag. Two things still hold. **I**
   don't propose moving a session *to* Fable — the only switch I ask for is
-  **to Opus at the build boundary** (*Fable to explore, Opus to build*, above).
+  **to Opus at the build boundary** (*Fable to explore, Opus to build*, above),
+  never for a display fix.
   And the `best` alias is still not a valid persisted default, for the reason
   given: it would put every ops-shaped turn on the most expensive model.
   Reaching Fable for one hard piece of work *without* touching the session is
