@@ -142,7 +142,7 @@ scoped to the active repository (see *Scope* above):
     behind it.
 - **Every approved plan still being built, and where the build stands in
   it.** Labels and checklists say *which* workstream is open; only the plan
-  says what its build does next. David's approval authorizes every
+  says what its build does next. The plan's approval, his or standing, authorizes every
   increment end to end (`claude-core.md`, *Planning* rule 4), so a build in
   flight has a known next step that is usually written down nowhere but the
   plan — an increment with no checklist line, an implementation step inside
@@ -161,7 +161,7 @@ scoped to the active repository (see *Scope* above):
     the same trust boundary as a label. Where the `Oracle source:` line
     carries a sha256, check `git show … | sha256sum` against it — a mismatch
     shows the file differs from the text that PR pinned, which is either an
-    amendment the PR predates or a text David did not approve; `/next`
+    amendment the PR predates or a text that was never approved; `/next`
     cannot tell which, so it is reported, never ranked from.
   - **Then sweep for plans nothing tracks — reported, never ranked.** A
     plan ranks only through the open workstream that claims it; a plan found
@@ -199,7 +199,7 @@ scoped to the active repository (see *Scope* above):
     it is (the phased-parent rule, above), and the missing line is reported
     as drift for `/maintenance` to correct — this skill stays read-only.
   - **Where the plan and the tracking disagree, the plan sets the order.**
-    It is the text David approved; the checklist and the State of Play are
+    It is the approved text; the checklist and the State of Play are
     records of it, and a record that drops a step is the drift. Report the
     disagreement; recommend from the plan.
 - **`Blocked by:` markers**, anchored `^Blocked by:[ \t]*#(\d+)`

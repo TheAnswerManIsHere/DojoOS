@@ -163,7 +163,7 @@ records. From the merged-PR list for the window:
   that reaches back before 2026-09-09; after that date there are none.
   **Planning loops are not countable from GitHub**: they run in-session,
   their exchange files are gitignored, and they reach David in chat, which
-  is not a record either. So the number comes from the **approval ask's
+  is not a record either. So the number comes from the **loop's
   trail, restated in the workstream issue's harvest comment** —
   `plan-review-loop` requires exchanges-run there for exactly this reason —
   or, for a prototype's version, which posts no harvest comment, in its

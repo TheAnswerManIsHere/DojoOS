@@ -26,12 +26,19 @@ David-gate is actually asking).
 Discovery → 🛑 Scope of work → Planning → 🛑 Plan approval → Coding →
 Code review → Merge → Test run → 🛑 UAT → Close-out → Done
 
+**Plan approval is a stop only for a plan the start test sends to David**
+(David, 2026-12-18; [`agent-working-rules.md`](agent-working-rules.md#plan-before-implementation-rule),
+*Plan-before-implementation rule*). A plan that passes the test starts on his
+standing approval and moves from Planning straight to Coding, never holding
+`stage:plan-approval`.
+
 Bug-fixing mode (`/bugfix`) branches straight from Discovery to Coding,
 skipping Planning and Plan approval — it still lands in Code review, Merge,
 Test run, and UAT like everything else. A display fix David asked for has
 no workstream and none of these stages ([`working-modes.md`](working-modes.md#two-classes-outside-the-review-loop-trivial-and-documentation-david-2026-09-25),
 *The display fix*). A feature David has declared
-prototype phase runs Discovery, Planning and Plan approval for its first
+prototype phase runs Discovery, Planning and Plan approval (a stop only as
+above) for its first
 version, then enters Coding and stays there, alternating between his
 feedback and the next version, with no Code review, Test run or UAT until
 it flips (*Promotion is a real operation*, below; the rule is
@@ -70,7 +77,8 @@ what the other seven were. The design settled 2026-08-05 and is built as of
 2026-08-15:
 
 - **The parent issue carries the plan** and the checkpoints that only make
-  sense once for the whole feature: 🛑 Plan approval and close-out. It
+  sense once for the whole feature: plan approval (a 🛑 only when the start
+  test sends the plan to him) and close-out. It
   holds `mode:feature` and a **Phases checklist** (below). There is no
   separate whole-feature UAT gate — the next bullet is why.
 - **Each phase is a GitHub sub-issue** of that parent (the native sub-issue
@@ -187,7 +195,7 @@ feature has one issue across both phases. **A later prototype version
 David asks a loop for takes the same relabel**, minus the registry change:
 the `prototype` skill moves the feature's existing issue from `stage:coding`
 to `stage:planning` / `waiting:david` before `plan-review-loop` starts, the
-loop reuses it, and his approval returns it to `stage:coding`. The rule is
+loop reuses it, and the plan's approval, his or standing, returns it to `stage:coding`. The rule is
 working-modes.md, *The prototype phase, per feature*:
 
 1. **Search first**: does an open issue already carry `queue:` and
@@ -429,10 +437,10 @@ work it's already doing — not as a separate reminder to go check the board:
 
 | Skill | Owns |
 | --- | --- |
-| `plan-review-loop` | `waiting:claude` while the loop runs — a planning exchange is a local process the builder waits on, so there is no `waiting:codex` state; `stage:plan-approval` + `waiting:david` at the approval ask |
+| `plan-review-loop` | `waiting:claude` while the loop runs — a planning exchange is a local process the builder waits on, so there is no `waiting:codex` state; `stage:plan-approval` + `waiting:david` at the approval ask, for a plan the start test sends to David; `stage:coding` + `waiting:claude` directly for a plan that passes it |
 | `bugfix` | Opening the workstream at `stage:coding` directly (no Planning stage), `mode:bugfix` |
 | `prototype` | The workstream from `stage:coding` / `waiting:claude` onward for a feature David has declared prototype phase (its first version's issue is opened at `stage:planning` by `plan-review-loop`, above), `mode:feature`; `waiting:david` when a usable version is delivered and back when his feedback starts a revision, and `waiting:david` only while a paid AI run that stops for him under the paid-run rule — a run whose worst case is $10 or more, or a task past $10, or the month past $100 across every product — waits for his go-ahead, back once he gives or declines it (any other paid run stays agent-held; `uat-doc-format.md`, *Lanes*); the relabel to `stage:planning` / `waiting:david` before `plan-review-loop` starts, at the flip and for a later version David asked a loop for (*Promotion is a real operation*, above) |
-| `pr-watch` | `stage:code-review` onward — round-by-round `waiting` toggling, `waiting:david` only on a product decision or the irreversible list (2026-10-21), `stage:test-run`/`waiting:replit` at merge when the PR's Post-merge verification section has real content (`waiting:david` instead only while a step whose paid AI run stops for him under the paid-run rule — a run whose worst case is $10 or more, or a task past $10, or the month past $100 across every product — waits for his go-ahead, `uat-doc-format.md`, *Lanes*; any other paid step stays agent-held; the close-out sequence then drives the checks and moves the label to `stage:uat`/`stage:close-out` once the checks pass); with "none needed" verification, the transition to `stage:uat`/`stage:close-out` still waits for the close-out sync checks (SHA match + clean worktree) to pass — never at the merge click itself, either branch. A workstream reaching `stage:close-out` this way (no UAT owed) goes on to `stage:done` and is closed in the same pass (*Closing an issue*, below). Also the labels on a follow-up issue it files from a review round: `gap` and the workstream's `mode:`, with no `queue:` until `/maintenance` triages it (#98; David, 2026-09-28) |
+| `pr-watch` | `stage:code-review` onward — round-by-round `waiting` toggling, `waiting:david` only on a product decision the question test makes his or the irreversible list (2026-10-21; 2026-12-18), `stage:test-run`/`waiting:replit` at merge when the PR's Post-merge verification section has real content (`waiting:david` instead only while a step whose paid AI run stops for him under the paid-run rule — a run whose worst case is $10 or more, or a task past $10, or the month past $100 across every product — waits for his go-ahead, `uat-doc-format.md`, *Lanes*; any other paid step stays agent-held; the close-out sequence then drives the checks and moves the label to `stage:uat`/`stage:close-out` once the checks pass); with "none needed" verification, the transition to `stage:uat`/`stage:close-out` still waits for the close-out sync checks (SHA match + clean worktree) to pass — never at the merge click itself, either branch. A workstream reaching `stage:close-out` this way (no UAT owed) goes on to `stage:done` and is closed in the same pass (*Closing an issue*, below). Also the labels on a follow-up issue it files from a review round: `gap` and the workstream's `mode:`, with no `queue:` until `/maintenance` triages it (#98; David, 2026-09-28) |
 | `pr-docs` | No stage transition of its own — confirms `mode:feature` is right on the PR this pairing rides on |
 | `/uat` | The exit from `stage:uat` — the one stage no agent could previously move, since only David could run it. `Accepted` and `Accepted with issues` both reach `stage:close-out` (his acceptance is what converts that run's bugs from blockers into independently-tracked work); a `Blocked` run holds at `stage:uat`. `waiting:claude` either way — the next real action is a fix or a close-out, not something David can click. An accepted run drives close-out through to `stage:done` and closes the issue. Also owns the `Blocked by:` + failed-step record at the moment a run finds a bug, executing `bugfix`'s intake contract earlier, while the context is still in front of it — but **not** the `waiting:` flip, which waits until the run actually stops, since a run David chooses to continue is still David-held |
 | `/document` | An **ad-hoc** harvest (one feature, invoked directly) is a **sub-issue** of the parent workstream (GitHub's native sub-issue relationship), not a status value on the parent — it has its own branch, PR, and review loop, so it needs its own row. The **batched** harvest at `/maintenance` gets no sub-issue: it rides the maintenance docs PR, and its tracking is the harvest-notes comments already on each feature's issue ([`documentation-workflow.md`](documentation-workflow.md)) |
@@ -441,7 +449,7 @@ work it's already doing — not as a separate reminder to go check the board:
 
 | Moment | Who | What happens |
 | --- | --- | --- |
-| David approves a phased plan | `plan-review-loop` | Writes the **Phases checklist** into the parent issue, every phase listed, all `not yet opened`. Never opens a phase itself — its lifecycle ends at this approval handoff and doesn't run again for phase 2 onward. |
+| A phased plan is approved — David's words, or the start test's pass | `plan-review-loop` | Writes the **Phases checklist** into the parent issue, every phase listed, all `not yet opened`. Never opens a phase itself — its lifecycle ends at this approval handoff and doesn't run again for phase 2 onward. |
 | A phase starts (every phase, including the first) | the product implementation skill | Opens that phase's sub-issue with its own full label set, links it under the parent, updates the checklist line from `not yet opened` to the issue number — this is the one place phase-opening lives, so phase 1 and phase 8 work the same way |
 | A phase's PR is under active review (each `waiting:` toggle) | `pr-watch` | Mirrors the same toggle onto the **parent's** `waiting:`, in the same edit — a phased parent's `waiting:` tracks whoever holds the *active* phase at every step, not just at close-out |
 | A phase's PR closes out | `pr-watch` | Ticks that phase's checkbox in the parent, and re-points the parent's `waiting:` at the next phase (`waiting:claude` if the next phase hasn't opened) |

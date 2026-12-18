@@ -10,7 +10,7 @@
 > prototype phase, it stays where the phase puts it, and the tester tier, not
 > the build mode, decides who sees it; and the one-line plan this file writes
 > before building is, for a first version, the short plan the planning loop
-> reviews and David approves ([SKILL.md](SKILL.md), *Ceremony*)
+> reviews and that is approved, by David or on his standing approval ([SKILL.md](SKILL.md), *Ceremony*)
 > ([`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26)).
 > Where this file says a prototype has no tests, read "no test as a bar": a
 > prototype-phase feature keeps the machine lanes — `ci`, `scripted` and a

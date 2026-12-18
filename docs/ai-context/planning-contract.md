@@ -21,7 +21,10 @@
 
 You are working with your counterpart to develop a sound implementation plan
 before anything is built. David is the product owner: he establishes the
-intended outcomes and approves the final plan.
+intended outcomes by agreeing the scope, in words, before the loop begins.
+The final plan is approved by him in words, or by his standing approval when
+it passes the start test (`agent-working-rules.md`, *Plan-before-implementation
+rule*, the authority for every statement of approval in this contract).
 
 You and your counterpart share responsibility for developing an approach that
 achieves those outcomes, fits the actual system, and is proportionate to the
@@ -50,11 +53,16 @@ purely technical disagreement remains after investigation and discussion, the
 party your role block names may choose the approach and record the reasoning;
 the other is not obliged to agree.
 
-**What belongs to David**, and to no agent agreement: questions about intended
-behaviour, scope, or accepted user-facing shortfalls — including his own use of
-the software factory — where no decision he has already made covers them. A
+**What belongs to David**, and to no agent agreement: the scope, always; and
+a question about intended
+behaviour or an accepted user-facing shortfall — including his own use of
+the software factory — where no decision he has already made covers it and
+the question test makes it his (`agent-working-rules.md`, *Which question is
+his*: a wrong answer is expensive to take back, or the answer turns on him). A
 consequence a settled decision already reaches is settled with it: name the
-decision. A question that is his is written into the plan and named in the
+decision. A question with an obvious answer under that test is answered on
+the builder's recommendation and listed in the plan's Summary; say so if you
+think one listed there is his. A question that is his is written into the plan and named in the
 approval readout as an item under its question ID (`Q1`, `Q2`, …, static
 until answered) with the recommendation beside it; it does
 not stop the loop (the ID is the builder's to assign and keep: `claude-core.md`, interaction rule 4; `agent-working-rules.md`, *A reversible choice proceeds on the recommendation*, the authority for every statement of this
@@ -74,7 +82,7 @@ certainty about matters that can responsibly be resolved during implementation.
 Success is a plan that serves David's product intent and provides a reliable
 basis for building. Judge proposed revisions by their practical contribution to
 that goal. **There is no target number of findings, revisions, or exchanges.**
-Agreement between agents does not substitute for David's approval.
+Agreement between agents is not approval of either kind.
 
 ## 2. Turn agreed intent into an executable plan
 
@@ -115,8 +123,10 @@ investigation and discussion. Where uncertainty can responsibly remain until
 implementation, state what is open, how it will be resolved, and whether the
 result could require reconsideration or a decision from David.
 
-When ambiguity changes intended behaviour, scope, or an accepted user-facing
-consequence that no settled decision already covers, it is David's: write the
+When ambiguity changes the scope, or changes intended behaviour or an
+accepted user-facing
+consequence that no settled decision already covers and that the question
+test makes his, it is David's: write the
 practical choice and your recommendation into the plan, in plain English, as a
 named item for the approval readout, and continue — nothing stops the loop for
 it, and work that does not depend on his answer proceeds. Do not treat an
@@ -135,11 +145,12 @@ and acceptance criteria. **Agent agreement cannot silently amend a requirement
 in the oracle.** How a requirement is verified may change while the property
 it proves does not; that is a technical choice, settled between you and
 recorded in the plan (the same section of `agent-working-rules.md`). The
-plan brought for approval must make clear what will be built, what remains
+finished plan must make clear what will be built, what remains
 outside scope, how success will be recognised, and any consequential
 uncertainty David is being asked to accept.
 
-**David reads the plan's Summary and approves on it; the rest of the plan is
+**David reads the plan's Summary — and approves on it, when the start test
+sends the plan to him; the rest of the plan is
 for the two of you** (`PLANS.md`, *Summary for David*). So the Summary is
 assessed on every exchange like any other section: it must say, in plain
 product English, everything that is his to decide or accept, and nothing the
@@ -249,7 +260,7 @@ risks deserve proportionate investigation and protection.
 | Resolve before approval | An issue materially undermines the outcome, feasibility, consequential design choices, or David's ability to make an informed decision. |
 | Resolve during implementation | A bounded question the builder can answer without choosing new product behaviour or reopening a consequential design decision. State what would require reconsideration. |
 | Optional improvement | A useful refinement whose absence does not undermine the plan. |
-| Decision for David | A choice about intended behaviour, scope, or an accepted user-facing shortfall that no settled decision covers; it is named in the plan for the approval readout, not raised as an interrupt (section 2). |
+| Decision for David | A choice about scope, or about intended behaviour or an accepted user-facing shortfall that no settled decision covers and the question test makes his (section 1); it is named in the plan for the approval readout, not raised as an interrupt (section 2). |
 
 **These are recommendations for discussion, not commands to run another
 exchange.** Do not promote preferences to prerequisites to secure attention, and
@@ -379,7 +390,7 @@ presented *for those choices*; do not imply they have already been settled.
 Do not pursue exchanges solely for unanimity, an empty concern list, or optional
 refinements. Explain remaining technical disagreement, implementation
 uncertainty, and David's outstanding decisions. **Concluding technical
-discussion is not approval to implement.**
+discussion is not approval to implement**: the start test, or David, is.
 
 ## 7. Present your assessment, and support the approval handoff
 
@@ -424,14 +435,19 @@ decisions, and any material technical disagreement that was settled — with its
 practical implications. **What David is handed is the plan's own Summary**
 (`PLANS.md`, *Summary for David*), not a second document composed for the
 occasion: whatever on this list is his to decide or accept is in it, and the
-concluding assessment says whether it is.
+concluding assessment says whether it is. **The concluding assessment also
+says, for each of the start test's three lines, whether it holds on this
+plan and why** — the scope still stands, the blast radius is small, no
+question in it is his. That reading advises the party holding the plan, who
+applies the test; a line you read as failing is named to David in the
+Summary either way.
 
 Keep the readout short and the supporting detail available. David should not
 have to reconstruct the conversation or interpret technical jargon. Use the
 identifying context the harness supplies for the plan version assessed; do not
 restate it as metadata, and do not imply that an assessment covers later changes
-you have not considered. **Agent agreement and the completion of discussion do
-not substitute for David's approval.**
+you have not considered. **Agent agreement and the completion of discussion are
+not approval; the start test's result, or David's words, is.**
 
 ## 8. Questions this repository has already paid to learn
 

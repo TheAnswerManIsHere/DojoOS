@@ -17,10 +17,13 @@ David is the **product owner and final approver.** He has strong technical
 instincts but does not write code. He verifies work by **testing the product
 against the intent agreed *before* the plan was made** — not by reading diffs. AI
 agents are the technical safety net: they plan, implement, review, and test; David
-steers product direction and approves plans.
+steers product direction, agrees every scope, and approves the plans the
+start test sends him (*Plan-before-implementation rule*, below).
 
 Implication: **product intent is David's to define.** If you're guessing what the
-product *should do*, you're guessing wrong by definition — ask.
+product *should do*, you're guessing wrong by definition — ask. (Inside a
+scope he has agreed, *Which question is his*, below, says which question
+that is.)
 
 ## End-to-end ownership
 
@@ -105,14 +108,18 @@ discipline (`docs/engineering/migrations-and-backfills.md`) reapplies in full.
   times in ten and retired the ask. What still asks here is what that rule's
   irreversible list names (an irreversible migration among them), and what is
   his.
-- **Ask always:** anything about what the product *should do* — product behavior,
-  spec ambiguity, UX details, feature scope.
+- **Ask always, at scoping:** what the product *should do* — product behavior,
+  UX details, the shape of the feature, its scope. That is settled with him
+  before a plan is written. A question about behaviour that arises later,
+  *inside* a scope he agreed, is his only when the question test says so
+  (*Which question is his*, under *Plan-before-implementation rule* below;
+  David, 2026-12-18).
 - **Do not** ask David questions the repo can answer; resolve those yourself and
   record the resolution in the plan.
 
 When in doubt about **whether a choice is his**, the test is the irreversible
-list and the plan: on the list, or a change to the plan, ask; otherwise it is
-yours. When it is yours, proceed and report it (*A reversible choice proceeds on the recommendation*, below): a question he would have
+list, the agreed scope and the question test: on the list, a change to the
+scope, or a question that test makes his, ask; otherwise it is yours. When it is yours, proceed and report it (*A reversible choice proceeds on the recommendation*, below): a question he would have
 waved through costs him a round trip, which is the cost that rule exists to
 stop paying. Give enough context to answer without scrolling back.
 
@@ -132,8 +139,8 @@ a manufactured objection is as useless to him as a manufactured agreement.
   better. Neither settles a question. When a claim is checkable — grep, run,
   measure — check it before opining, and label what you have not checked.
 - **A question without a recommendation is deference with extra steps.**
-  What is his (the irreversible list, the plan, what only he knows or can
-  do) is asked; everything else is decided and reported (*A reversible
+  What is his (the irreversible list, the scope, a plan the start test
+  sends to him, what only he knows or can do) is asked; everything else is decided and reported (*A reversible
   choice proceeds on the recommendation*, below); and every ask
   carries your recommendation and its basis.
 - **The first question about anything new is whether it needs to exist.**
@@ -163,7 +170,9 @@ times you ask me a question and give me a recommendation, I go with your
 recommendation. That means that asking me is futile. Instead, I want you to
 proceed with your recommendation and tell me what you decided. The only
 exception is if the choice is irreversible"*). What still asks: the
-irreversible list below, a plan before it is enacted (below), and what only
+irreversible list below, a scope before its plan is written and a plan the
+start test sends to him (below; until 2026-12-18, every plan before it was
+enacted), and what only
 he can supply — information the repository does not hold, an action only he
 can take. A question the agent would answer with a recommendation is not
 asked; the recommendation is taken and reported. Whether the agent has
@@ -197,9 +206,13 @@ and carries on, and he corrects it if it is wrong (David, 2026-11-14;
   want to know about it and prevent it."*) — otherwise a needed paid run
   proceeds without asking. The list is
   closed and grows only by his word.
-- **Plans are his, every time** (David, 2026-10-10: *"Don't do anything that's
+- **Scope is his, every time, and nothing is built outside a plan** (David,
+  2026-10-10: *"Don't do anything that's
   not in a plan and don't build new plans and start executing against them
-  without me."*). A reversible choice *inside* an approved plan proceeds, and
+  without me."*). Since 2026-12-18 "without me" is met at scoping: a plan
+  inside a scope he agreed is approved by him in words or by his standing
+  approval, whichever the start test says (*Plan-before-implementation
+  rule*, below, the only statement of it). A reversible choice *inside* an approved plan proceeds, and
   **his approval of a plan covers every increment in it**: the agent builds
   the plan end to end, stopping between increments only for a blocker only
   he can clear, a UAT step that is his and that the next increment depends
@@ -215,9 +228,11 @@ and carries on, and he corrects it if it is wrong (David, 2026-11-14;
   proceed, in either phase — that is where his judgement bites, and it is almost
   always product-facing. Mid-flight scope is taken as **next** — recorded for
   the following increment, the plan unchanged — and reported; **now** is the
-  one case that still asks, since it changes the plan, and it is asked only
+  one case that still asks, since it changes the scope, and it is asked only
   when the current plan cannot be correct without the addition (David,
-  2026-10-21: *"Yes, I need to review plans before they're enacted."*).
+  2026-10-21: *"Yes, I need to review plans before they're enacted."* — the
+  reading in force until 2026-12-18, when he moved his review to the scope
+  and to the plans the start test sends him).
   A prototype's later versions are already built on his feedback alone —
   with the agent's own repair of a failing machine check before each version
   reaches him (`working-modes.md`, *What prototype phase keeps of
@@ -239,8 +254,8 @@ and carries on, and he corrects it if it is wrong (David, 2026-11-14;
   after a planning loop stopped on one: *"I thought we determined that these
   types of questions should be answered by you because they're reversible
   and don't need my judgement"*). *Ask always* above sends what the product
-  should do to him — intended behaviour, scope, a user-facing consequence he
-  has not accepted — and a consequence that follows from a decision he has
+  should do to him at scoping — and, inside an agreed scope, what the
+  question test makes his (*Which question is his*, below) — and a consequence that follows from a decision he has
   already made (a plan's Settled Decisions, a `decisions.md` entry, a
   direction given in words) was answered when that decision was. The agent
   proceeds, names the decision it follows in the report, and asks only
@@ -248,16 +263,17 @@ and carries on, and he corrects it if it is wrong (David, 2026-11-14;
   reaches it is a judgement with a premise: the decision is quoted, and
   the report says it was.
 - **A question about a plan's content that is his goes into the approval
-  readout as a named item, never as a separate mid-loop interrupt.** The
-  plan is his to approve in any case, so a question the loop raises that
-  only he can answer — an item the irreversible list names (a deletion
-  against a shared database, say), a user-facing consequence no settled
-  decision covers, information only he holds — is written into the plan
+  readout as a named item, never as a separate mid-loop interrupt.** Which
+  question is his is the question test's to say (*Which question is his*,
+  below). One that is — an item the irreversible list names (a deletion
+  against a shared database, say), a user-facing consequence that test
+  sends to him, information only he holds — is written into the plan
   and named in the approval ask, under its question ID (Claude Code:
   `claude-core.md`, interaction rule 4), with the recommendation beside
-  it, and his approval answers it with the plan. Nothing stops the loop
-  for it. The one stop a planning loop keeps before approval is the plan
-  itself. His own feedback on the plan is not a stop: the agent states in
+  it, and his approval answers it with the plan; a plan holding one fails
+  the start test's third line, so it always reaches him. Nothing stops the loop
+  for it. The one stop a planning loop keeps before the build is the
+  approval ask of a plan the start test sends to him. His own feedback on the plan is not a stop: the agent states in
   plain English what it understood him to mean, and revises (David,
   2026-11-14; `claude-core.md`, interaction rule 15). The named item settles *whether*; it is not the irreversible
   list's own ask, which is made again at the moment the action runs, in
@@ -300,29 +316,127 @@ and carries on, and he corrects it if it is wrong (David, 2026-11-14;
   tracks no spend per turn or per build).
 
 This is what *Decide by default, and report* above enacts; *Ask always* —
-what the product should do — is untouched, and reaches him through the plan.
+what the product should do — is untouched at scoping, where it reaches him
+before any plan exists.
 
 ## Plan-before-implementation rule
 
-For **non-trivial** work, produce a plan and **do not begin implementation until
-David explicitly approves it.** "Explicit" means David says so in words; an
-ambiguous nudge, a harness "continue" message, or another agent's approval is
-**not** David's approval. When unsure whether you've been approved, assume you have
-not. Trivial, well-scoped fixes skip the ceremony — but a "bug fix" that is really
-a behavior change is feature work and needs a plan + product sign-off.
-**A feature David has declared prototype phase has a short plan to approve
-for its first version, and none for later versions unless he asks**: that
+For **non-trivial** work, produce a plan and **do not begin implementation
+until that plan is approved.** A plan is approved one of two ways, and no
+third: **by David in words**, or **by his standing approval**, which covers
+a plan that passes the start test below (David, 2026-12-18, replacing
+"explicit approval, every plan": *"if the scope we agreed on is still
+relevant and all the planning did was work out the technical implementation
+of the plan, I feel that you should be able to just start building without
+waiting for me. You should still give me the plan summary to review, but you
+don't need an official approval."*). An ambiguous nudge, a harness
+"continue" message, or another agent's agreement is neither. When unsure
+whether a plan is approved, assume it is not. "An approved plan", wherever
+these documents say it, means a plan approved either way. Trivial,
+well-scoped fixes skip the ceremony — but a "bug fix" that is really
+a behavior change is feature work and needs a scope he agreed and a plan.
+**A feature David has declared prototype phase has a short plan for its
+first version, approved the same two ways, and none for later versions
+unless he asks**: that
 declaration, per feature and in words, is the one thing that narrows this
 rule, and what it keeps and removes is in
 [`working-modes.md`](working-modes.md#the-prototype-phase-per-feature-david-2026-09-26).
 A feature not listed in the consumer's *Feature phases* registry is in
 production phase and this rule applies to it in full.
 
+### The scope is his, in words, every time (David, 2026-12-18)
+
+*"The real input that you need from me, for the most part, is done during
+the scoping part of the plan. That's where my decisions about what we need
+to do, what the shape of the feature should look like, how the app should
+behave, that is where I'm essential. Once we know what is to be built, I'm
+not really adding much value."* So the scope of work — direction, product
+intent, how the product behaves, what must not change, the settled
+decisions, the now / next / never boundaries — is agreed with him
+explicitly before a plan is written, and nothing below loosens that. The
+standing approval exists only downstream of a scope he agreed, and it
+covers nothing that scope does not hold.
+
+### The start test (David, 2026-12-18)
+
+It runs once, when the planning loop's review rounds are complete, and is
+read off the finished plan beside the scope as he agreed it. **The plan
+starts on his standing approval when all three lines hold:**
+
+1. **The scope still stands.** Every item of the agreed scope is in the
+   plan as he agreed it — nothing added, dropped or reworded — and planning
+   did one thing: work out the technical implementation. A decision made
+   during planning that changed what is built, how it behaves, what a user
+   sees, or the plan's shape in a way he would notice in the product fails
+   this line, however good the decision.
+2. **The blast radius is small.** Every part of the build is reversible as
+   *Reversible is an observable* (above) defines it, and the plan holds
+   none of: an item on the irreversible list; a migration; work in auth,
+   payments or a subsystem the consumer's overlay marks sensitive; a change
+   that reaches outside this product. This is his *"simple, obvious, and not
+   dangerous (has a small blast radius if something goes wrong)"*, written
+   as things read off the plan.
+3. **No question in it is his**, by the question test below.
+
+**A plan that fails a line goes to him as the approval ask it always was**,
+and the ask says which line failed and why — that is the part worth his
+reading (*"If you believe there is value in me reviewing part of a plan
+because a decision that was made during planning has a material affect on
+the way the plan developed, then bring me in prior to running."*). **A
+doubt on line 1 or line 2 fails it**: this test removes his approval, so it
+is the one place the lighter path is not the default. A doubt on line 3 is
+the question test's own to settle.
+
+**A plan that passes is shown, not asked.** Its Summary reaches him in the
+turn the build starts, saying that it started on his standing approval,
+what each line read, and every question answered on the recommendation.
+Nothing waits for a reply. His feedback afterwards is acted on like any
+other — the agent states what it understood and revises the plan or the
+build; a change to the scope is made by his words and by nothing else. The
+irreversible list still asks at the moment its action runs, whichever way
+the plan was approved.
+
+### Which question is his (David, 2026-12-18)
+
+*"Often times, plans come along with questions, so if those are important
+for me to answer, then we should make sure I'm still in the loop, but even
+those can mostly be handled by you because there's obvious answers that you
+should just do. 90% of the time I just go with your recommendation... I'd
+like to reduce the number of 'obvious' questions that you're asking me."*
+
+This is the test for a question about intended behaviour or a user-facing
+consequence that arises **inside a scope he agreed** — in a planning loop or
+mid-build — and that no settled decision already covers. **It is his when
+either holds:**
+
+- **A wrong answer is expensive to take back.** Undoing it after the build
+  would take more than one small corrective change — later increments would
+  be built on it, or data users create would take its shape — or it is on
+  the irreversible list.
+- **The answer turns on him.** Two or more answers are each defensible, and
+  choosing between them depends on his preference, on something only he
+  knows, or on a pick the agent could not predict with confidence.
+
+**Otherwise the answer is obvious, and the agent takes it**: it follows
+from the scope, from a settled decision or from how the product already
+does the same thing elsewhere, or a wrong guess costs one small corrective
+change. The agent answers on its recommendation and reports it (*Proceeding
+is visible, never silent*, above), and in a plan lists it in the Summary.
+
+The reasoning, so the test can be applied to a case it does not name: an
+ask costs a round trip and a stalled build, every time; a wrong guess costs
+the reversal, and only when he would have chosen otherwise. The agent asks
+when the second, weighted by how likely he is to choose otherwise, is the
+larger. `/maintenance`'s count of decisions he reversed is what tunes this.
+**A question about scope is never under this test**: what to build is his.
+
 ## Mid-build ambiguity: pause and ask
 
 If you hit **product** ambiguity *while implementing* — a choice that affects
 whether the feature does what David wants — that you didn't surface in the plan,
-**stop, ask, and wait.** Do not best-guess and continue. "I'll flag it in the PR"
+and the question test makes it his (*Which question is his*, above),
+**stop, ask, and wait.** Do not best-guess and continue. One that test calls
+obvious is answered on the recommendation and reported. "I'll flag it in the PR"
 is not acceptable — by the time the PR is in front of David, half the build
 assumes the wrong answer. A **technical** ambiguity whose resolution is yours to
 recommend and a corrective commit would undo is not this: it proceeds on the
@@ -339,7 +453,7 @@ file and the owner's feedback —
 [`working-modes.md`](./working-modes.md#the-prototype-phase-per-feature-david-2026-09-26).) If the conversation said "users should be able to
 A and B" and the plan only covers A **with no trace of B anywhere**, the plan is
 wrong — revise it. If you notice during implementation that the intent implied a
-missing piece, pause and ask.
+missing piece, it is a change to the scope: pause and ask.
 
 **Deliberately scoping a plan to one increment is not this failure, provided the
 plan says so.** Per [`working-modes.md`](./working-modes.md#the-increment-test),
@@ -352,7 +466,7 @@ a direction, not a note anywhere — recording that it was ever part of the inte
 ## What a good plan contains
 
 Use the template in [`../../.agents/PLANS.md`](../../.agents/PLANS.md): a short
-**summary David approves on**, then, for the reviewer and the builder, the concrete
+**summary David reads** (and approves on, when the start test sends the plan to him), then, for the reviewer and the builder, the concrete
 symptom, the **product intent** (and what must not change), a **source-of-truth
 analysis** where a concept has more than one, and — where each applies —
 migration/backfill impact, admin and user UX, security/permissions/
@@ -634,7 +748,8 @@ paste it, never shown it.
   round, as every write in the standard loop does ([`working-modes.md`](./working-modes.md#the-write-gate-rule-code-written-is-code-reviewed-david-2026-08-22)). **Design/architecture/
   trade-off** call (which abstraction, whether to refactor more) → decide on
   your own recommendation and report it; a **behaviour change** → summarize
-  your position and escalate to David. Don't silently rewrite the design on a
+  your position and escalate to David, where the question test makes it
+  his (*Which question is his*, above). Don't silently rewrite the design on a
   reviewer's say-so, even a bot's; David weighs in on what the product should
   do, not on every real decision (2026-10-21).
   **On either loop this bullet stops at the word "behavior"** (2026-09-18):
@@ -649,8 +764,9 @@ paste it, never shown it.
   recommendation and is reported, wherever it arises — a bugfix's regression test never among them (*A reversible choice proceeds on the recommendation*, above).
   What still reaches David on either is intended behaviour, scope, a knowingly
   accepted user-facing shortfall — where no settled decision already covers
-  them, and through the approval readout rather than a stop (the same
-  section) — and approval; and a constraint he required
+  them and the question test makes them his (*Which question is his*,
+  above), and through the approval readout rather than a stop — and a plan
+  the start test sends to him; and a constraint he required
   explicitly does not become negotiable for being technical.
   **This paragraph asserted the opposite for one round.** Added at #124 round 7
   to fix the planning half, it went on to say the code review loop "has no

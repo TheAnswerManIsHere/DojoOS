@@ -685,7 +685,7 @@ clarification required · Repo context required.* For each finding: what, why (t
 to a priority above), and a concrete suggestion. Separate **must-fix** from
 **nice-to-have**. Escalate product and behaviour calls — anything that would
 change intended behaviour or accept a user-facing shortfall that no settled
-decision already covers — to David rather than deciding them, naming the
+decision already covers and that the question test makes his (`agent-working-rules.md`, *Which question is his*) — to David rather than deciding them, naming the
 decision where one covers it (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*); a purely technical design fork
 is settled inside the loop.
 

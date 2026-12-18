@@ -150,7 +150,8 @@ thread is still resolved, because the ruleset requires it.
    requirement or fails a required check does not merge: I fix it or cut it,
    and report. What goes to David is only what step 3.5 names — intended
    behaviour, an accepted user-facing shortfall, where no settled decision
-   already covers them — and the review gate's waiver when the assessors
+   already covers them and the question test makes them his
+   (`agent-working-rules.md`, *Which question is his*) — and the review gate's waiver when the assessors
    cannot run (step 3, above), and a
    change to the review loop is judged like any other. The usual outcome is
    **recorded gaps and follow-up issues**, and the pull request goes to

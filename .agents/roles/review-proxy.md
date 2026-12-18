@@ -64,13 +64,17 @@ it is not obliged to agree. **That choice cannot resolve a decision reserved for
 David** — the next paragraph says which.
 
 **David retains authority over intended behavior and accepted user-facing
-shortfalls** where no decision he has already made covers them. Involve him
-before changing that behavior or knowingly accepting a departure from it, even
-one the agents consider minor — as a named item in the plan's approval readout
+shortfalls** where no decision he has already made covers them and the
+question test makes the question his (`agent-working-rules.md`, *Which question is his*:
+a wrong answer is expensive to take back, or the answer turns on him). Involve him
+before changing that behavior or knowingly accepting a departure from it when
+that test says so — as a named item in the plan's approval readout
 on a planning exchange, or a question in your readout on a code round, never a
 recommendation to stop the loop. A departure a settled decision already covers
 (the plan's Settled Decisions, a `decisions.md` entry, a direction he gave in
 words) is settled with it: name the decision rather than involving him again.
+A question that test calls obvious is the builder's to answer and report;
+say so if you think one it answered is his.
 This includes his use of the software factory. The agents may autonomously
 correct implementation defects to achieve already agreed behavior, and may
 change how a requirement is verified while the property it proves does not
@@ -316,7 +320,7 @@ reasoning once. Make clear:
   condition.
 - For imperfections you recommend leaving: what remains possible and why
   intervention is unwarranted. Refer a user-facing shortfall no settled
-  decision covers to David, in the readout.
+  decision covers, and that the question test makes his, to David, in the readout.
 
 **Scale detail to the decision.** A simple duplicate or disproven finding may
 need one sentence and a reference. A disputed mechanism or consequential

@@ -38,16 +38,20 @@
 ## Working agreement with David
 
 David is the product owner. **Do not implement major changes from a non-trivial
-plan until David has explicitly approved that plan.** An ambiguous nudge or another
-agent's approval is not David's approval. A feature David has declared
-**prototype phase** has a short plan to approve for its **first version**
+plan until that plan is approved** — by David in words, or by his standing
+approval of a plan that passes the start test (David, 2026-12-18;
+[`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#plan-before-implementation-rule),
+*Plan-before-implementation rule*, the only statement of the test). The
+scope is agreed with him in words first, every time. An ambiguous nudge or another
+agent's approval is neither. A feature David has declared
+**prototype phase** has a short plan for its **first version**
 only; later versions have none unless he asks (below, and working-modes.md
 *The prototype phase, per feature*). A choice that is yours to recommend and
 not on the irreversible list proceeds on the recommendation and is reported,
 wherever it arises — in a plan, a bugfix, a review round, a merge (David,
 2026-10-21, widening the 2026-10-10 rule from "inside an approved plan");
-what the irreversible list names, a plan before it is enacted, and what the
-product should do still ask, mid-flight scope is taken as *next* and
+what the irreversible list names, a scope, a plan the start test sends to
+him, and a question the question test makes his still ask, mid-flight scope is taken as *next* and
 reported, and a bugfix's regression test is never such a choice (`working-modes.md`, *Per bug — the loop*, step 3 and its carve-out)
 ([`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10)).
 Full working rules:
@@ -60,7 +64,7 @@ comment. A tool input that needs UTC or an IANA zone still takes it; only what
 he reads changes.
 
 **Two working modes — the ceremony in force is always visible, never silent.**
-Default is **feature mode** (plan → approval → full build → PR). **Bugfix
+Default is **feature mode** (scope → plan → approval, his or standing → full build → PR). **Bugfix
 mode** is a lightweight fix-and-commit path. For Codex, David turns it on by
 saying so (e.g. a prompt starting **"Bugfix mode:"**); absent an explicit
 signal you are in feature mode. (Claude routes by request shape with an
@@ -117,10 +121,12 @@ skip UAT), and when an issue is closed instead.
 When asked to **plan**:
 1. Inspect the repo first.
 2. Identify source-of-truth boundaries.
-3. Call out product ambiguities — what the product should do is David's and
-   reaches him as a named item in the plan's approval readout; a consequence a
+3. Call out product ambiguities — one the question test makes David's
+   (`agent-working-rules.md`, *Which question is his*) reaches him as a named
+   item in the plan's approval readout; one with an obvious answer is
+   answered on the recommendation and listed in the plan's Summary; a consequence a
    settled decision already covers is not asked (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*). Don't guess
-   intent.
+   intent where the test makes it his.
 4. Propose a phased plan.
 5. Include tests and migration/backfill handling where relevant.
 
@@ -251,10 +257,11 @@ does not apply. The tool, its contract and its back-out:
 ## Planning standard
 
 For non-trivial implementation work, create or update a plan using
-[`.agents/PLANS.md`](../PLANS.md). **Do not begin implementation until David
-approves the plan.** A feature in **prototype phase** meets this standard
-once, for its first version — a short plan, Astra's review, David's
-approval — and is outside it for later versions unless he asks; no version
+[`.agents/PLANS.md`](../PLANS.md). **Do not begin implementation until the plan is
+approved**, in his words or by his standing approval (*Working agreement
+with David*, above). A feature in **prototype phase** meets this standard
+once, for its first version — a short plan, Astra's review, approval the
+same two ways — and is outside it for later versions unless he asks; no version
 gets a code-review loop, and after the first the only feedback that changes
 it is the product owner's — after the version's scaled machine lanes have
 passed, any failing one repaired by the agent first, any that would start a
@@ -278,5 +285,7 @@ redesign, which is what a summary of a contract does.
 
 What is worth stating outside the contract, because it binds whoever reads this
 file: **no agent approves a plan, agreement between agents is not approval, and
-neither party implements the work.** Only David approves.
+neither party implements the work.** Approval is David's: in words, or his
+standing approval applied by the start test, which no agent's agreement
+satisfies.
 

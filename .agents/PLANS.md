@@ -3,13 +3,15 @@
 # Implementation Plan Template
 
 > Use this template for **non-trivial** implementation work. **Do
-> not begin implementation until David approves the plan** (explicitly, in words —
-> see [`../docs/ai-context/agent-working-rules.md`](../docs/ai-context/agent-working-rules.md)).
+> not begin implementation until the plan is approved** — by David in words, or
+> by his standing approval of a plan that passes the start test
+> ([`../docs/ai-context/agent-working-rules.md`](../docs/ai-context/agent-working-rules.md#plan-before-implementation-rule),
+> *Plan-before-implementation rule*, the only statement of that test).
 > Trivial, well-scoped fixes don't need the full template; a "bug fix" that is
 > really a behavior change does. A feature David has declared **prototype
 > phase** gets a short plan for its **first version** only — the design
 > question it exists to answer, the hypothesis it tries, the surface it shows,
-> what it leaves out — reviewed by Astra and approved by David like any other;
+> what it leaves out — reviewed by Astra and approved like any other;
 > later versions get none unless he asks (working-modes.md, *The prototype
 > phase, per feature*). **For that short plan, those four items are the whole
 > plan**: it runs the Preflight's increment test — what this version makes
@@ -91,8 +93,8 @@ semantics.
 ## Two readers, one file
 
 A plan has two readers, and it is written for both in one file (David,
-2026-11-25). **David reads and approves the Summary**, which is the first
-section. **Astra, the Fable assessor and the builder work from everything
+2026-11-25). **David reads the Summary**, which is the first
+section — and approves on it, when the start test sends the plan to him. **Astra, the Fable assessor and the builder work from everything
 below it**, which keeps its full depth. The split costs the detail nothing: it
 removes what was written twice and what no reader used.
 
@@ -114,9 +116,12 @@ removes what was written twice and what no reader used.
   Design, once.
 
 ## Summary for David
-The only part David is asked to read, and what he approves; his approval of
-it approves the whole plan. Plain product English, no code names, **about 250
-words plus the questions**, six items in this order:
+The only part David is asked to read. When the start test sends the plan to
+him (`agent-working-rules.md`, *The start test*), it is what he approves, and
+his approval of it approves the whole plan; when the plan starts on his
+standing approval, it is what he is shown as the build begins. Plain product
+English, no code names, **about 250
+words plus the questions**, seven items in this order:
 
 1. **Problem** — one or two sentences.
 2. **What you get** — what will be true in the product afterwards, as things
@@ -124,14 +129,17 @@ words plus the questions**, six items in this order:
 3. **What it leaves out** — one line.
 4. **Questions for David** — each under its question ID with the
    recommendation, the same ID and wording as in the section of that name
-   below.
-5. **How you'll check it** — what he will click through at UAT.
-6. **Costs and risks that are yours** — a paid run that would hit a stop of the paid-run rule (`uat-doc-format.md`, *Lanes*: a run whose worst case is $10 or more, a task past $10, or the month past $100), anything irreversible, a
+   below; or "none".
+5. **Answered on my recommendation** — each question the question test
+   called obvious (`agent-working-rules.md`, *Which question is his*), one
+   line: the question, the answer taken, what it follows from; or "none".
+6. **How you'll check it** — what he will click through at UAT.
+7. **Costs and risks that are yours** — a paid run that would hit a stop of the paid-run rule (`uat-doc-format.md`, *Lanes*: a run whose worst case is $10 or more, a task past $10, or the month past $100), anything irreversible, a
    user-facing shortfall he is asked to accept, a tie settled over a dissent;
    or "none".
 
-**Anything that is David's to decide appears here** — a product choice, a
-user-facing consequence, money, the irreversible list. Purely technical
+**Anything that is David's to decide appears here** — a product choice or
+user-facing consequence the question test makes his, money, the irreversible list. Purely technical
 detail is the only thing the Summary may leave out. It is written last, from
 the finished detail, and **the reviewer checks it against the detail on every
 exchange**: a Summary that omits something that is his, or says something the
@@ -210,14 +218,15 @@ intent.
 
 ## Risks and Mitigations
 Technical/product risks and how the implementation reduces them. A risk David
-is asked to accept is also item 6 of the Summary.
+is asked to accept is also item 7 of the Summary.
 
 ## Questions for David
 Only questions that require product-owner judgment, each under its
 question ID (`Q1`, `Q2`, … — the ID it already has if it was asked in chat,
 else the session's next unused one; `claude-core.md`, interaction rule 4)
 with a recommendation beside it — this section is where a question that is his
-reaches him, with the approval; a consequence a settled decision already
+reaches him, with the approval ask, and which question is his is the question
+test's to say (`agent-working-rules.md`, *Which question is his*); a consequence a settled decision already
 covers is not one (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*). Do **not** ask David questions
 the repo can answer (resolve those yourself and note the resolution). The
 Summary's item 4 repeats each question for him; this section may carry the
