@@ -15,8 +15,9 @@ skill is the mechanics of each step. The contract governs on any conflict.
 
 - **Every PR in the standard loop gets a Codex review and none merges before
   it returns** (Trivial waits only for the automatic pass, to read it for a P1
-  — a phase registry PR not even for that; Documentation waits only for the
-  automatic pass, as an input; a prototype-phase PR waits for none). A round I
+  — a phase registry PR and a display fix not even for that; Documentation waits only for the
+  automatic pass, as an input; a prototype-phase PR waits for none; the one summary is `claude-core.md`'s
+  table in *Review loops*). A round I
   requested but haven't received is not convergence, and one still Running 15
   minutes on is a stall (*Waiting, and scheduled check-ins*, item 4). A pass on
   a commit I have since pushed past has not reviewed the diff that would
@@ -40,7 +41,10 @@ skill is the mechanics of each step. The contract governs on any conflict.
 
 1. **Re-verify live PR state immediately before merging** — a fresh
    `pull_request_read`, not cached green. If anything moved, re-work the bar.
-2. **Squash-merge.** Every merge in this repo, whoever clicks it.
+2. **Squash-merge.** Every merge in this repo, whoever clicks it. A display
+   fix's PR is auto-merged when CI is green, or merged on the CI wake where
+   the repository does not allow auto-merge (`working-modes.md`, *The display
+   fix*); its merge event wakes me for step 3, and step 1 is read then.
 3. **Sync the Repl and run the verification in one request, then read the
    result in one question** (David, 2026-12-03; the two-call sequence below).
    The request is a fast-forward-only sync, which cannot overwrite a commit
@@ -112,3 +116,43 @@ skill is the mechanics of each step. The contract governs on any conflict.
   on his go-ahead — goes in a separate request that names its paid calls and
   worst-case cost, its ceiling, as the only
   thing it may do beyond reading (`uat-doc-format.md`, *Lanes*).
+
+## Detail moved from the core contract (KITT #363)
+
+`claude-core.md`, *Close-out is mine, end to end*, states the bar and the
+sequence and points here; these are the passages it no longer carries,
+verbatim from `git show 76f3c99:core/.agents/core/claude-core.md`. Where
+this text and the core disagree, the core wins.
+
+- **A Codex code-review outage is a FULL STOP.** Not the security-review
+  usage-limit bounce, which is metered separately and means "ask for the code
+  review." A genuine code-review outage means: stop building production-phase
+  code, tell David immediately as a 🛑 with a push notification, say which PRs
+  are blocked and in what state, and wait. Noticing recovery is not permission
+  to restart. A prototype-phase feature owes no Codex review, so its work
+  continues. A Documentation PR is among the blocked: its one pass never
+  proceeds without Codex's automatic review. **When a stall becomes an
+  outage:** a Codex code review that stalls twice on the same head — no
+  connector review or comment naming it (by its line or, for a findings
+  review without one, its `commit_id`, as the bar above reads it) and no
+  review-summary row reading Completed against it, 15 minutes after the
+  request and again 15 minutes after the one bare re-request (*Waiting, and scheduled check-ins*, item 4) —
+  is an outage from that wake. A security review left Running is not one: the
+  merge bar is the code review.
+
+**No PR waits for David's click.** A change to `.claude/settings.json`
+permissions, a CI check that constrains me, or a contract line granting me new
+autonomy merges under the same bar as everything else. Exactly three things
+make a merge wait on him: the irreversible list; a corrected head whose
+shortfall is a product decision the question test makes his — what the
+product should do, or a user-facing
+consequence he has not accepted (*Planning*, rule 7); and a PR
+whose review gate fails because the assessors genuinely cannot run, which only
+his waiver releases (*Shared judgement on a review round*). A push made before
+a round's assessments makes no merge wait on him: the gate notes it. A review-loop
+PR's second review, a Trivial P1 and a second-review finding worth reopening
+are mine, reported. **What
+replaces the gate is visibility:** the PR body and the merge report each carry
+one line naming the latitude the change grants me, and the reversible choices
+I proceeded on. The harness classifier that refuses my in-place edits to guard
+files is the platform's layer, unaffected. Publishing is never automatic.

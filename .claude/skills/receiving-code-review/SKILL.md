@@ -25,7 +25,9 @@ touching only a feature David has declared
 prototype phase, nothing below runs: Codex's automatic pass is read for one thing — a finding that reports a
 defect stopping the built feature running and producing reasonable output,
 which is fixed — and no other finding starts a fix
-([`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26)).** Upstream says review early and often, fix and continue. No count bounds iteration here — the two-review limit is retired (David,
+([`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26)).
+On a display-fix PR, a P1 in that pass is fixed forward in a new PR, since
+the fix has usually merged before the pass lands (*The display fix*).** Upstream says review early and often, fix and continue. No count bounds iteration here — the two-review limit is retired (David,
 2026-10-21; [`working-modes.md`](../../../docs/ai-context/working-modes.md#the-two-review-limit-on-autonomous-iteration-david-2026-09-19)
 keeps the record): the loop is bounded by the Worth rule per finding and the
 ship gate, with record-the-gap the ordinary answer from the second review on,

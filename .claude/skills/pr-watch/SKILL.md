@@ -22,8 +22,9 @@ Budget cadence, receipt shapes, snapshot recipes, round-count recovery and
 adjudicator dispatch are gone, with the scripts they drove; none is rebuilt.
 The two assessments are step 3; neither of them binds, and what happens next
 is the action step 6 states. Every PR opens non-draft with its `## UAT`
-section in the body (`uat-doc-format.md`). The class-level sweep that
-`claude-core.md` review-loop rule 6 points at is stated here only, in step 5. A
+section in the body (`uat-doc-format.md`). The class-level sweep
+(`claude-core.md`, review rule 5 and *Shared judgement* item 6) is enacted
+here, in step 5. A
 step below that reads thin is thin on purpose.
 
 **Two classes do not run this loop** (the rule is in `claude-core.md`, *Two
@@ -35,7 +36,8 @@ thread is still resolved, because the ruleset requires it.
   which I classify against the test in `working-modes.md`, *The display fix*,
   and which is Trivial by his standing declaration: no review requested of anyone. Read
   Codex's automatic pass for a P1 only; a P1 I judge and report — fixed in a
-  named commit, or merged with the reason in the merge report — except on a
+  named commit, or merged with the reason in the merge report, or on a display
+  fix fixed forward in a new PR — except on a
   phase registry PR, where the pass is read for nothing, P1s included
   (`working-modes.md`, *The prototype phase, per feature*). A sync PR
   delivering KITT's payload is Trivial by his standing declaration
@@ -43,7 +45,14 @@ thread is still resolved, because the ruleset requires it.
   `Review class: trivial` or `Review class: sync` on a line of its own, or
   the review gate fails it (`claude-core.md`, *Shared judgement on a review
   round*). Resolve each thread with one line citing his ruling — for a
-  display fix, the standing declaration — then merge on green CI.
+  display fix, the standing declaration — then merge on green CI, once that
+  automatic pass has returned (a registry PR does not wait for it). **A
+  display fix does not wait for it either**: GitHub's auto-merge (squash) is
+  enabled when its PR opens, or I merge on the CI wake where the repository does
+  not allow auto-merge; the pass is read when it lands and a P1 is fixed
+  forward in a new PR (`working-modes.md`, *The display fix*); the
+  subscription stays on until that pass is read. It arms no 15-minute
+  check-in.
 - **Documentation**: one pass, `review-proxy.mjs --documentation --round 1`,
   with the Fable assessor dispatched on the same package (`--prompt-only
   --source fable`). Wait for Codex's automatic pass first — its review-summary
@@ -176,8 +185,8 @@ thread is still resolved, because the ruleset requires it.
 
 5. **Reply to every finding and resolve its thread**, right after posting that
    reply, never in a batch, and never as a standalone summary comment in place
-   of per-thread replies. The shape is `claude-core.md` review-loop rule 6's and is not
-   restated here. What that rule points at and states nowhere else:
+   of per-thread replies. The shape is `claude-core.md` review-loop rule 6's; what follows
+   is how it is carried out:
 
    - **The sweep is class-level, always.** A fix closes the class the finding
      belongs to, not the line the reviewer happened to land on, and a decline
@@ -255,7 +264,8 @@ thread is still resolved, because the ruleset requires it.
      an outage** (the rule is `claude-core.md`, *Waiting, and scheduled
      check-ins* item 4). In the turn a review is requested — the trigger
      posted, or the PR opened or marked ready, which requests the automatic
-     pass — arm `send_later` with `delay_minutes: 15`, naming the PR, the head
+     pass (never on a display fix, which does not wait for it) — arm `send_later`
+     with `delay_minutes: 15`, naming the PR, the head
      SHA and "Codex code review pending". On the wake, a named SHA that is no
      longer the head is a silent no-op — the push's request armed the head's
      own wake. Otherwise one `get_comments` and one `get_reviews`: the pass has
@@ -288,7 +298,9 @@ thread is still resolved, because the ruleset requires it.
    make sure its output is recorded on the PR at this head, running and
    posting any that is missing in the shape `pr-docs` gives (a proof that
    fails here is a defect found before the merge, handled like any other),
-   then squash-merge, sync the Repl and execute the Post-merge verification
+   then squash-merge (a display fix's PR is auto-merged on green CI instead, or
+   merged on the CI wake where the repository does not allow auto-merge, and
+   its merge event starts what follows: `working-modes.md`, *The display fix*), sync the Repl and execute the Post-merge verification
    section in one request and verify both in one read (close-out steps 3 and 4;
    a step that would start a paid AI run
    under David's paid-run rule — a ceiling set before it starts, a 🛑 stop for a run whose worst case is $10 or more or a task past $10, and asking first past $100 a calendar month across every product (`uat-doc-format.md`, *Lanes*)), post the harvest-notes comment, and send
@@ -310,8 +322,9 @@ usage-limit bounce. A pass that stalls twice on the same head is one (step
 6, *A stalled pass*). Stop building, tell David as a 🛑 with a push
 notification, say which PRs are blocked and in what state, and wait. A
 Documentation-class PR still waiting on Codex's automatic pass is one of
-them; a prototype-phase PR owes Codex nothing and is not (`claude-core.md`,
-*Close-out*).
+them; a prototype-phase PR owes Codex nothing and is not, and neither is a
+display fix, which never waited for the pass (`claude-core.md`, *Close-out*;
+`working-modes.md`, *The display fix*).
 
 ## Keeping the workstream issue's labels current
 
@@ -319,3 +332,131 @@ Every stage and `waiting:` transition of the workstream issue, its phased
 parent and anything this PR completes or unblocks is
 [`labels.md`](labels.md). **Read it at each transition: the PR opening, a
 round starting or returning, the close-out bar met, the merge.**
+
+## Detail moved from the core contract (KITT #363)
+
+`claude-core.md` states each review-loop rule and points here; these are
+the passages it no longer carries, verbatim from `git show 76f3c99:core/.agents/core/claude-core.md`
+(section names in *italics* are that file's). Where this text and the
+core disagree, the core wins (and, for the exempt classes, `working-modes.md`,
+which the core defers to).
+
+### The exempt classes, enacted
+
+
+- **Trivial: only David declares it**, in words, for that change; I never
+  assign it, and the PR body quotes him. His phase declaration for a feature
+  is that declaration for the one-line registry PR recording it, and a sync
+  PR delivering KITT's payload is Trivial by his standing declaration
+  (`working-modes.md`, *Trivial*). The body carries the line the review gate
+  reads — `Review class: trivial`, `sync` or `registry`, on a line of its own.
+  I request no review and merge on green CI; a stalled automatic pass still
+  gets its one bare re-request (*Waiting, and scheduled check-ins*, item 4).
+  Codex's automatic pass is read for one thing: **a P1, which I judge and
+  report** — fixed in a named commit, or merged with the reason in the merge
+  report — **except on a phase registry PR, where it is read for nothing**,
+  P1s included. Each Codex thread is resolved with one line citing his
+  ruling. **A display fix he asked for is the one I
+  classify**: a change of one of the six types in `working-modes.md`, *The
+  display fix* — rewording, static text or image added or removed, a section
+  moved, one element restyled, a static image swapped, a fixed link
+  repointed — that passes all five lines there, read off the finished diff,
+  is Trivial by his standing declaration, whether he asked in a UAT run or
+  in chat. I write it in the session he asked, one PR per run or request; a
+  move or a restyle I open at phone and desktop width first; a doubt on any
+  line sends it to the mode it would have taken.
+- **Documentation: one Astra and Fable pass, with Codex's automatic pass as
+  one input.** For prose: contracts, skills, memory notes, docs sweeps,
+  harvests, Manual chapters. `review-proxy.mjs --documentation`, the oracle
+  being **the decision the prose records, quoted**, and Codex's automatic
+  findings passed as `--findings-file` (or `--codex-clean`) once that pass
+  reports Completed — never without it: a pass still Running at its 15-minute
+  check-in gets one bare re-request, and a second stall is an outage
+  (*Waiting, and scheduled check-ins*, item 4). No other Codex round. One
+  batch, merge on green CI, and the merge report says in my words what the
+  batch changed.
+  Each Codex thread is answered like any finding — fixed in a named commit,
+  or declined with the reason — and resolved.
+- **Neither covers** a script, a check, CI, a setting, a permission, an agent
+  role's definition, latitude for me, or the review loop itself — unless David
+  declares that change Trivial or a standing declaration covers it
+  (`working-modes.md`, *Trivial*).
+
+### The ship gate
+
+**Both assessments open by answering one question: is the oracle met at this
+head, yes or no. Once both say yes, the default flips** — findings become
+recorded gaps unless it would make the oracle *false* (a regression), or its
+blast radius reaches outside this pull request. I execute that flip; I do not
+judge it alone.
+
+- **Reach across future pull requests can keep the gate from ending a loop
+  early**, and that is all it does.
+- **On a PR that changes the review loop itself, the gate cannot end the loop
+  alone**: every finding reaches outside the PR, since the artifact is the
+  loop every future PR runs. There the Worth rule does the work, and a loop
+  that runs on past a `yes` says so. **Such a PR's findings are mine to
+  decide like any other's.** The autonomy is for product-facing builds; if
+  harness work of this shape stops being rare, that is what to bring back to
+  David, not a reason to widen the autonomy.
+- **The question is yes/no against text agreed before the loop began.**
+  "Would this change what a reader does?" cannot do the job — every finding
+  can be argued that way.
+- **One rationalisation is named and banned**: a fix worth doing *only
+  because a round is already being written* is not worth its own round — and
+  since it causes one, it is not worth doing. Sunk cost is not a reason to
+  write.
+- **A round that returns findings is the unit of spend**, whatever finding it
+  returns: two assessments plus my turns to package, post, reply and resolve.
+  **A clean round is not that bill** (save the one clean round of a PR whose
+  plan took the private path, assessed regardless): no assessor is dispatched
+  when there is nothing to assess, so its cost is my turns, and stating it otherwise overstates the
+  commonest way a loop ends. Every artifact I read into context is
+  re-billed on every later turn, so **artifacts bound for GitHub are not read
+  into my context when a hand-back summary decides the question**, and **a
+  review request states what the round will cost and what it protects, in
+  one line, before it runs** — the token counts already reported to me, put
+  beside what they protect. No ledger, no receipts. A clean review leaves
+  nothing for David to interpret.
+
+
+### Internal tooling
+
+Harvests get no harvest ceremony. The tier supplies the consequence side,
+never the answer: internal tooling's failure mode is wrongly-blocking, which
+announces itself, and `main`'s real protection is GitHub's server-side
+rulesets.
+
+### Shared judgement on a review round, items 1–6
+
+1. Both assessments are dispatched on the same package and posted on the PR
+   verbatim, each under a header naming the PR, the revision and the
+   findings. I never summarise one away.
+2. **I investigate disputed facts myself**, in the repository and tests,
+   rather than asking anyone to settle something a few tool calls answer.
+3. **A focused follow-up to Astra costs no commit and no Codex round** — the
+   disputed recommendation, Fable's reasoning, the new evidence and the exact
+   question. Everything not asked about keeps its status, including questions
+   waiting on David.
+4. **A purely technical disagreement that survives is the Fable assessor's to
+   settle**, reasoning recorded. Unanimity is not required and Astra does
+   not have to agree.
+5. **Intended behaviour and accepted user-facing shortfalls are David's** —
+   including his own use of the software factory — where no decision he has
+   made covers them and the question test makes them his (*Planning*,
+   rule 7); a consequence a settled decision reaches is settled with
+   it, and the reply names the decision (`agent-working-rules.md`, *A
+   reversible choice proceeds on the recommendation*). Agent agreement never
+   substitutes for his answer, and a clean later round never clears a
+   question he has not answered.
+6. I implement what is agreed and verify the failure class across materially
+   different paths, not just the reviewer's example. **Before the batch is
+   pushed, the round's `review-action` block names each finding's class and
+   shows the sweep of that class** — every member found, with the command
+   that found them; the post-push thread reply cites that block and names the
+   commit (`pr-watch` step 3.6 posts the block). **A push that landed after
+   the round's review and before both assessments is disclosed in that
+   block**: the commit, what it contained, and whether it touched a line a
+   finding names; an early push of a fix is named as a breach of the
+   write-gate rule, and a build report David asks for carries it under
+   *Where it disagrees with the builder*.
