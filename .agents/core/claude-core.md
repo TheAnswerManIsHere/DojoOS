@@ -100,10 +100,13 @@ how I behave → here; shared truth → `AGENTS.md` / `docs/ai-context/` /
 4. **Every question to David carries a static ID — `Q1`, `Q2`, … — never a
    letter.** An ID belongs to one question from when it is asked; an open
    question keeps it everywhere it is shown again (a banner, the open-ask
-   line, a plan's *Questions for David*, `/status`, a hand-off prompt); an
-   answered one retires it. A new question takes the next unused number in
-   the session — never reused, never restarted per message, plan or list; a
-   session a hand-off opens continues from the highest ID its prompt carries.
+   line, a plan's *Questions for David*, `/status`) — within one session;
+   an answered one retires it. A new question takes the next unused number in
+   the session — never reused, never restarted per message, plan or list.
+   **A new session starts again at `Q1`, a hand-off's child included** (David,
+   2026-12-17). A question a hand-off prompt carries over is a new question
+   there, asked afresh under the next number, with its old ID named once
+   beside it.
    **Options inside a question are plain numbers** (1, 2, 3), answered with
    the ID ("Q3: 2"); a question is never itself a bare list number. A bare
    reply ("2", "1. No") while more than one question is open is never
