@@ -124,7 +124,9 @@ before Step 4 writes anything:
 - **Session-bound obligations are enumerated.** PR subscriptions
   (`subscribe_pr_activity` binds to *this* session) and any armed
   self-check-in or trigger do **not** transfer. Each one becomes either an
-  instruction in the prompt or something this session disarms in Step 6.
+  instruction in the prompt or something this session closes in Step 6: a
+  background wait it stops, or a `send_later` one-shot it leaves to fire and
+  no-op, since deleting one is refused (`claude-core.md`, *Waiting* item 3).
   Handing off a watched PR without this is how a PR goes quiet with nobody
   watching — the PR #458 shape.
 - **Any outstanding review round is named.** If `@codex review` is posted and
@@ -177,8 +179,8 @@ The handoff comment is a fixed shape:
 **Settled this session — do not re-open** — each decision plus its one-line why.
 **Ruled out** — each rejected alternative plus why it was rejected.
 **Live state that does not cross** — unpushed work being abandoned (never a
-  file the destination needs: Step 2), PR subscriptions dropped, wakes
-  disarmed, background tasks.
+  file the destination needs: Step 2), PR subscriptions dropped, background
+  waits stopped, one-shots left to no-op, background tasks.
 **Still open** — undecided threads, each stated as the actual question,
   with the ID it was asked under here; the destination numbers its own
   questions from `Q1` (`claude-core.md`, interaction rule 4).
@@ -309,7 +311,8 @@ decision to stay short has failed at the only thing it does.
 ## Step 6 — Close this session's obligations
 
 Before handing back: `unsubscribe_pr_activity` for anything this session was
-watching that the new session now owns, disarm any scheduled wake, and state
+watching that the new session now owns, stop any background wait it started
+(a `send_later` one-shot is left to fire and no-op: *Waiting* item 3), and state
 in one line what this session is still on the hook for — normally nothing.
 A UAT run on the workstream this hand-off carries goes with it, whether
 owed or paused partway, since the new session inherits that workstream and

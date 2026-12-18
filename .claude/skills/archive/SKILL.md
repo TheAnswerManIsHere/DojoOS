@@ -73,7 +73,8 @@ do not stop at the first hit, since David wants the whole list once.
    already resolved — a Codex check-in on a head that has since merged — is
    not a hit: it fires once, no-ops and disables itself (`claude-core.md`,
    *Waiting, and scheduled check-ins*, item 3), so the line names it as
-   obsolete.
+   obsolete. A live one is cleared only by waiting for it to fire, never by
+   deleting it, which that item refuses.
 4. **Running work.** A background task, a dispatched agent not yet returned,
    or a review round requested and not yet landed.
 5. **Close-out this session owes and has not paid** (`claude-core.md`,

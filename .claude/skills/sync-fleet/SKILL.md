@@ -129,7 +129,9 @@ node "$SCRATCH/kitt-main/scripts/sync.mjs" --to "$CLONE" --dry-run
 node "$SCRATCH/kitt-main/scripts/sync.mjs" --to "$CLONE"
 ```
 
-Read every `NOTE` the sync prints. A missing settings entry it names is
+Read every `NOTE` the sync prints: a hook entry, or a `permissions.deny` or
+`permissions.ask` rule, that the consumer's own settings lack (KITT's
+`docs/consuming-repos.md`, step 4). A missing settings entry it names is
 merged by hand from the template in **a separate PR under its own class**,
 since a settings or permissions change is not a sync; the `NOTE` goes in the
 sync PR body so it is not lost. The one hand edit the sync PR itself carries
