@@ -1,6 +1,6 @@
 ---
 name: pr-watch
-description: Use after opening or being re-engaged on any PR, and whenever a github-webhook-activity event arrives for a watched PR. Implementation PRs only — plan review runs in-session and opens no PR.
+description: Use after opening or being re-engaged on any PR, and whenever a github-webhook-activity event arrives for a watched PR. Implementation PRs only (an acceptance PR, under the acceptance lock, is one) — plan review runs in-session and opens no PR.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -117,7 +117,10 @@ thread is still resolved, because the ruleset requires it.
    `review-action` block (step 3.6). A failed gate is read on its run's
    summary: a missing assessment is posted, which re-runs it; David's waiver
    is asked for, as a 🛑, only when the assessors genuinely cannot run
-   (`claude-core.md`, *Shared judgement on a review round*).
+   (`claude-core.md`, *Shared judgement on a review round*). A failure on the
+   acceptance lock — a locked test changed without both agreements, stale or
+   missing evidence, an undelivered increment — is answered as its summary
+   says, and no waiver opens it (`planning-contract.md`, section 9).
 
    **The oracle comes first, and it is agreed with David before round 1.** It
    is the outcome he agreed the work should achieve — an approved plan, an
@@ -294,7 +297,8 @@ thread is still resolved, because the ruleset requires it.
 
 8. **Merge, sync, report**, per `claude-core.md`'s *Close-out is mine, end to
    end*, with the `close-out` skill loaded for each step's mechanics: re-verify live state with a fresh `pull_request_read` — not cached
-   green — then, for each `scripted` step in the body's `## UAT` section,
+   green, and under the acceptance lock the gate's base lock against `main`'s
+   (`close-out` step 1) — then, for each `scripted` step in the body's `## UAT` section,
    make sure its output is recorded on the PR at this head, running and
    posting any that is missing in the shape `pr-docs` gives (a proof that
    fails here is a defect found before the merge, handled like any other),
@@ -307,7 +311,7 @@ thread is still resolved, because the ruleset requires it.
    the merge report with both SHAs, the latitude line, the PR's **Decisions
    taken on my recommendation** entries, the UAT handoff and, last, its
    plain-English summary — on the `✅ **PLAN DONE** —` line when this merge
-   finished the approved work (`claude-core.md`, *A reversible choice proceeds, and every hand-back says what it did*, rule 2). In KITT, finished work whose merges
+   finished the approved work (`claude-core.md`, *A reversible choice proceeds, and every hand-back says what it did*, rule 2; under the acceptance lock, not while any item is `pending`). In KITT, finished work whose merges
    changed `core/` runs `sync-fleet` before that line is written (KITT's
    `CLAUDE.md`, *Delivering the payload*), and the `archive` skill's check
    runs after it, before the line (*When it runs*); a UAT owed starts

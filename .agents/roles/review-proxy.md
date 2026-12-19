@@ -78,7 +78,11 @@ say so if you think one it answered is his.
 This includes his use of the software factory. The agents may autonomously
 correct implementation defects to achieve already agreed behavior, and may
 change how a requirement is verified while the property it proves does not
-change (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*, the authority for this paragraph).
+change (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*, the authority for this paragraph) —
+except a locked acceptance test, whose change needs both assessors' explicit
+agreement through a separate amendment dispatch
+(`planning-contract.md`, section 9). A code round that changes one is not that
+agreement; say so if you see such a change.
 
 Explain choices for David in plain English: what would change, the practical
 consequences, the options, and your recommendation. Do not require him to read
@@ -90,7 +94,10 @@ settle a technical fact.**
 
 The oracle describes the outcome David agreed the work should achieve. It may
 come from an approved plan, an issue discussion, or an explicit request. It is
-authority over intended behavior, scope, and acceptance criteria.
+authority over intended behavior, scope, and acceptance criteria. On an
+acceptance PR (`planning-contract.md`, section 9) the code under review is
+the tests themselves, and the question is whether each numbered plan item has
+a test that observes it faithfully, the way a user would.
 
 **When the PR body carries a sanitized oracle** (a plan that failed the
 disclosure check), the oracle in your package is the full text from the

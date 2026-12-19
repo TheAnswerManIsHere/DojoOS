@@ -11,6 +11,16 @@
 # (pull_request_review_comment); assessments and the waiver reason
 # (issue_comment); and a manual re-run per PR (workflow_dispatch).
 #
+# THE SHELL (KITT #370): the same status also carries the acceptance lock
+# where the overlay enables it (scripts/acceptance-lock.mjs). Two triggers
+# serve it. `workflow_run` on Build's completion: the acceptance evidence is
+# that run's artifact, so the gate decides again when it lands. `push` to
+# `main`: when the locked set changed there, every open PR's status goes
+# pending and each is re-evaluated by a workflow dispatch, in its own group;
+# and the merged commit is audited for an unauthorised change to its
+# parent's locked set (Q4: 1), which opens an issue. An evidence workflow
+# named other than Build is added to `workflows:` here, in KITT.
+#
 # pull_request_target, NOT pull_request: it runs the workflow file from the
 # default branch, so a PR that edits this file cannot change how its own
 # pushes are graded. Safe here because nothing from the PR is checked out or
@@ -35,17 +45,22 @@ on:
       pr:
         description: Pull request number to re-evaluate
         required: true
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+  push:
+    branches: [main]
 
-permissions:
-  contents: read
-  pull-requests: read
-  issues: read
-  statuses: write
+permissions: {}
 
 # Serialized per PR and never cancelled: each run reads current state, and a
-# newer run supersedes an older one only by posting after it.
+# newer run supersedes an older one only by posting after it. A Build
+# completion joins its PR's group. A push to `main` takes a group of its own
+# (the run id): it would otherwise share one with every other push, and a
+# third queued run displaces the pending one; its re-evaluations run in each
+# PR's group through the dispatch.
 concurrency:
-  group: review-gate-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+  group: review-gate-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr || github.event.workflow_run.pull_requests[0].number || format('push-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -54,8 +69,15 @@ jobs:
     # the same name would also be required, and an assessment comment or a manual
     # re-run cannot replace a red one (KITT #294 round 1).
     name: Evaluate assessments
-    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    if: github.event_name != 'push' && (github.event_name != 'issue_comment' || github.event.issue.pull_request)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      statuses: write
+      # The acceptance evidence: the head's Build run and its results artifact.
+      actions: read
     steps:
       - uses: actions/checkout@v5
         with:
@@ -71,6 +93,37 @@ jobs:
           # runs (Overhype.me, after its #1407 pinned pnpm).
           package-manager-cache: false
       - name: Evaluate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          script=core/scripts/review-gate.mjs
+          [ -f "$script" ] || script=scripts/review-gate.mjs
+          node "$script"
+
+  watch-main:
+    # Also not "Review gate". Runs only on a push to `main`.
+    name: Watch main for lock changes
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      # Pending on every open PR when the lock changed.
+      statuses: write
+      # Re-evaluating each open PR by dispatching this workflow for it.
+      actions: write
+      # The after-merge audit's issue and its label.
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Watch
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |

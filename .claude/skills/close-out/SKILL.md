@@ -41,6 +41,16 @@ skill is the mechanics of each step. The contract governs on any conflict.
 
 1. **Re-verify live PR state immediately before merging** — a fresh
    `pull_request_read`, not cached green. If anything moved, re-work the bar.
+   **Where the acceptance lock is enabled, compare the base lock too**
+   (`planning-contract.md`, section 9): a `Review gate` success ends
+   `lock <7 hex>`, the lock it was decided against. Run
+   `git fetch origin main && node scripts/acceptance-lock.mjs hash` (in
+   KITT, `core/scripts/`); its `lock <7 hex>` must equal the status's. A
+   mismatch, or a status still `pending` after a lock change, holds the
+   merge until the gate has posted against `main`'s current lock: merge
+   `main` in if the gate says the evidence is stale. This binds whoever
+   merges, a display fix's auto-merge excepted, which the after-merge audit
+   covers.
 2. **Squash-merge.** Every merge in this repo, whoever clicks it. A display
    fix's PR is auto-merged when CI is green, or merged on the CI wake where
    the repository does not allow auto-merge (`working-modes.md`, *The display
@@ -83,7 +93,9 @@ skill is the mechanics of each step. The contract governs on any conflict.
    **Decisions taken on my recommendation** entries, one line each; and,
    last, its plain-English summary (*A reversible choice proceeds*, rule 2) —
    ending on the `✅ **PLAN DONE** —` line when this merge finished the
-   approved work and nothing of mine is scheduled after it, with the
+   approved work and nothing of mine is scheduled after it (under the
+   acceptance lock, not while any of the feature's items is `pending`:
+   `planning-contract.md`, section 9), with the
    `archive` skill's check run first and its result above that line (that
    skill, *When it runs*; a UAT owed starts `/uat` instead, and the line
    waits for the run); a merge that waits
@@ -148,7 +160,9 @@ shortfall is a product decision the question test makes his — what the
 product should do, or a user-facing
 consequence he has not accepted (*Planning*, rule 7); and a PR
 whose review gate fails because the assessors genuinely cannot run, which only
-his waiver releases (*Shared judgement on a review round*). A push made before
+his waiver releases (*Shared judgement on a review round*). The waiver never
+opens the acceptance lock, and a lock failure is not his click
+(`planning-contract.md`, section 9). A push made before
 a round's assessments makes no merge wait on him: the gate notes it. A review-loop
 PR's second review, a Trivial P1 and a second-review finding worth reopening
 are mine, reported. **What

@@ -64,7 +64,7 @@ comment. A tool input that needs UTC or an IANA zone still takes it; only what
 he reads changes.
 
 **Two working modes — the ceremony in force is always visible, never silent.**
-Default is **feature mode** (scope → plan → approval, his or standing → full build → PR). **Bugfix
+Default is **feature mode** (scope → plan → approval, his or standing → full build → PR; under the acceptance lock an acceptance PR precedes the build, [`planning-contract.md`](../../docs/ai-context/planning-contract.md), section 9). **Bugfix
 mode** is a lightweight fix-and-commit path. For Codex, David turns it on by
 saying so (e.g. a prompt starting **"Bugfix mode:"**); absent an explicit
 signal you are in feature mode. (Claude routes by request shape with an
@@ -127,7 +127,8 @@ When asked to **plan**:
    answered on the recommendation and listed in the plan's Summary; a consequence a
    settled decision already covers is not asked (`agent-working-rules.md`, *A reversible choice proceeds on the recommendation*). Don't guess
    intent where the test makes it his.
-4. Propose a phased plan.
+4. Propose a phased plan — under the acceptance lock, with numbered items
+   assigned to increments ([`planning-contract.md`](../../docs/ai-context/planning-contract.md), section 9).
 5. Include tests and migration/backfill handling where relevant.
 
 When asked to **implement** (an approved plan):
@@ -135,7 +136,9 @@ When asked to **implement** (an approved plan):
 2. Confirm the affected files — where the repository's map is adopted and
    enabled, by its queries (*Query the structure before you change it*,
    below).
-3. Make the smallest coherent change.
+3. Make the smallest coherent change. Under the acceptance lock the PR
+   delivers one increment and leaves the locked tests as they are
+   ([`planning-contract.md`](../../docs/ai-context/planning-contract.md), section 9).
 4. Run relevant tests.
 5. Summarize what changed, what was tested, what remains risky, and the
    reversible choices taken on your recommendation, each with its way back
@@ -225,7 +228,8 @@ does not apply. The tool, its contract and its back-out:
   just not run it. The controls against deliberate action are the
   server-side ruleset — whose required checks include the review gate that fails a findings round missing either
   assessment ([`claude-core.md`](claude-core.md), *Shared judgement on a
-  review round*) — and the human working alongside, who reads the one
+  review round*) and, where enabled, guards the locked acceptance tests
+  ([`planning-contract.md`](../../docs/ai-context/planning-contract.md), section 9) — and the human working alongside, who reads the one
   line every authority-widening PR carries naming what latitude it grants
   (2026-09-14, when the human-merge gate was retired). Neither class is
   fixed because the diff would be small: each fix costs a review round, and the aggregate is never

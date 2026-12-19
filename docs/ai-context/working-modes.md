@@ -34,7 +34,11 @@ The full workflow for building or changing product functionality. In this mode:
    plan-before-implementation rule in
    [`agent-working-rules.md`](./agent-working-rules.md#plan-before-implementation-rule), the only statement of that test, and the template in
    [`../../.agents/PLANS.md`](../../.agents/PLANS.md). Do not start the build on an
-   unapproved non-trivial plan. **A feature David has declared in prototype
+   unapproved non-trivial plan. **Where the overlay enables the acceptance
+   lock, a production-phase plan's items become locked user-driving tests in
+   an acceptance PR that merges before the build**, and each implementation
+   PR delivers one increment of them
+   ([`planning-contract.md`](./planning-contract.md), section 9). **A feature David has declared in prototype
    phase** (*The prototype phase, per feature*, below) keeps this step for its
    **first version** — a short plan, Astra's review, approval the same two ways — and drops
    it for every later version unless he asks for the loop in words; of steps
@@ -579,7 +583,9 @@ itself about which sibling shipped first.
 
 **And "the plan is the oracle" is only true of the sections the PR actually
 pastes.** `.github/pull_request_template.md` carries **Direction, Product
-Intent, Must Not Change, Settled Decisions** — nothing else, and
+Intent, Must Not Change, Settled Decisions** — nothing else of the plan
+(under the acceptance lock, an implementation PR adds its `Acceptance:`
+line: `planning-contract.md`, section 9), and
 [`code-review.md`](../engineering/code-review.md#the-review-oracle-the-pr-body)
 points the reviewer at those fields rather than the whole plan. An invariant
 that this rule keeps at full depth but leaves sitting in a *Data Model*,
@@ -674,7 +680,8 @@ answer or a settings entry, is its own PR under its own class. Each such PR
 says which declaration it rides on, on a line of its own in its body —
 `Review class: trivial`, `Review class: sync` or `Review class: registry`
 (a prototype-phase PR: `Review class: prototype`) — the one thing the review
-gate reads to exempt it, so the gate infers no class (David, 2026-11-11,
+gate reads to exempt it from the rounds (no class opens the acceptance lock:
+`planning-contract.md`, section 9), so the gate infers no class (David, 2026-11-11,
 KITT #293; the gate's rule is `claude-core.md`, *Shared judgement on a
 review round*). No
 review of any kind is requested: no Codex round and no assessment — a stalled automatic pass gets one bare
@@ -1235,7 +1242,9 @@ Fable assessor's to settle, and intended behaviour or an accepted user-facing
 shortfall is David's where no settled decision already covers it and the
 question test makes it his
 (`agent-working-rules.md`, *Which question is his*). Neither assessment binds, and neither substitutes for his
-answer.
+answer — save an acceptance amendment, where both assessors agreeing to the
+exact change is what opens a locked test, and no tie-break can stand in for
+either (`planning-contract.md`, section 9).
 
 On a **planning** loop (David, 2026-09-18) there is no triage to perform,
 because there are no tiers to triage into: Astra and the builder are peers

@@ -42,6 +42,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { modelTier, signInStatus, spawnSyncDefault, SIGN_IN_INSTRUCTIONS, runCodex, usageLine, findRepoRoot, agentFrontmatter, claudeAlias } from "./machinery.mjs";
 import { REVIEWS_DIR, ensureReviewsIgnored } from "./build-report.mjs";
+import { localLockedDiff } from "./acceptance-lock.mjs";
 
 export const ROLE = "review-proxy";
 
@@ -911,6 +912,15 @@ export const USAGE = [
   "                  --question carries the evidence too, quoted with its origin per the",
   "                  load-bearing-claim rule. There is no evidence flag, deliberately.",
   "",
+  "  Acceptance amendment (a change to a locked acceptance test; both assessors must agree):",
+  `    node ${INVOCATION} --acceptance-amendment --pr <n> --commit <head> --oracle-file <path> [--sanitized-oracle-file <path>] [--note <text>]`,
+  `    node ${INVOCATION} --acceptance-amendment --pr <n> --commit <head> --source fable --prompt-only --oracle-file <path>`,
+  `    node ${INVOCATION} --acceptance-amendment --pr <n> --commit <head> --source <astra|fable> --render`,
+  "                  The locked diff and its sha256 are computed against origin/main with the review gate's",
+  "                  own function and recorded; --render refuses if the head or the hash has changed since.",
+  "                  For a private-path plan, --sanitized-oracle-file gives the PR body's sanitized copy: the only",
+  "                  wording the public answer may use.",
+  "",
   `  --tier          one of ${TIERS.join(", ")} — what is downstream, not a threshold`,
   "  --oracle-file   the outcome David agreed BEFORE this loop started. Required; there is no default.",
   "  --findings-file JSON array of { id, body, path?, line? } — this round's findings.",
@@ -951,10 +961,12 @@ const FLAGS = {
   source: "source",
   documentation: "documentation",
   "codex-clean": "codexClean",
+  "acceptance-amendment": "acceptanceAmendment",
+  "sanitized-oracle-file": "sanitizedOracleFile",
 };
 
 const NUMERIC = new Set(["pr", "round", "followUp"]);
-const BOOLEAN = new Set(["promptOnly", "render", "documentation", "codexClean"]);
+const BOOLEAN = new Set(["promptOnly", "render", "documentation", "codexClean", "acceptanceAmendment"]);
 
 /**
  * The finding ids the header names — derived the same way for both paths.
@@ -1037,6 +1049,15 @@ export function main(
   // subagent overwrite the answer this script is about to read. Only `--source
   // fable --prompt-only` is meaningful, because this script runs the Codex CLI
   // and nothing else -- the subagent is dispatched by the harness.
+  // THE SHELL'S AMENDMENT (KITT #370) is its own path: it has no round, no
+  // findings and no tier, and its binding is the locked diff's hash.
+  if (flags.acceptanceAmendment) {
+    if (flags.documentation || followUp || flags.round !== undefined) {
+      log(`review-proxy: --acceptance-amendment takes no --round, --follow-up or --documentation\n\n${USAGE}`);
+      return 2;
+    }
+    return amendmentMain(flags, { root, run, git, log, io });
+  }
   const source = flags.source ?? "astra";
   // THE DOCUMENTATION CLASS, CHECKED ONCE FOR EVERY PATH. It has no
   // follow-up: the class is one pass and one batch (David, 2026-09-25), so a
@@ -1320,6 +1341,265 @@ export function main(
     `${prComment(read, { reviewedCommit: flags.commit, findingIds, requested: result.reviewer, documentationBase, codexClean: Boolean(flags.codexClean) })}\n`,
   );
   return read.failed ? 1 : 0;
+}
+
+// ── The Shell: an acceptance amendment (KITT #370) ──────────────────────────
+//
+// A change to a locked acceptance test merges only when Astra and the Fable
+// assessor both agree to that exact change (David's Q2, 2026-12-18). The
+// review gate reads two comments, `## Astra — acceptance amendment` and
+// `## Fable — acceptance amendment`, each carrying `Assessed at <head sha>,
+// locked diff <sha256>` and `Verdict: agree`. This mode composes what both
+// are asked, binds the answer to the head and the locked diff it was asked
+// about, and renders the comment from that record -- so the hash on the
+// comment is the gate's own function's, never one typed by the builder.
+
+/**
+ * The package record: what one assessor was asked, at which head, of which
+ * locked diff. ONE PER ASSESSOR, derived from the same coordinates as its
+ * answer (Codex 4985392755, PR #372 round 1; both assessors): a shared record
+ * let composing one assessor's package re-stamp the other's earlier answer
+ * with the new head and hash.
+ */
+export const amendmentPackagePath = (root, pr, source) => {
+  assertCoordinates(pr, 1);
+  if (!SOURCES.includes(source)) throw new Error(`review-proxy: source must be one of ${SOURCES.join(", ")}, got ${JSON.stringify(source)}`);
+  return path.join(root, REVIEWS_DIR, `pr-${pr}`, `amendment.${source}.package.json`);
+};
+
+/**
+ * The assessor's verdict, read strictly (Codex 4985392758, PR #372 round 1;
+ * both assessors): the final nonblank line must be the verdict, and only the
+ * exact line `Verdict: agree` (bold or backticks tolerated, nothing else) is
+ * an agreement. A conditional, quoted or superseded agreement is not one.
+ */
+export function finalVerdict(markdown) {
+  const last = String(markdown ?? "").replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean).at(-1) ?? "";
+  const bare = last.replace(/[*`]/g, "").replace(/\s+/g, " ").replace(/\.$/, "").trim().toLowerCase();
+  if (bare === "verdict: agree") return "agree";
+  if (bare === "verdict: refuse") return "refuse";
+  return "unclear";
+}
+export const amendmentAssessmentPath = (root, pr, source) => {
+  assertCoordinates(pr, 1);
+  if (!SOURCES.includes(source)) throw new Error(`review-proxy: source must be one of ${SOURCES.join(", ")}, got ${JSON.stringify(source)}`);
+  return path.join(root, REVIEWS_DIR, `pr-${pr}`, `amendment.${source}.md`);
+};
+
+/**
+ * The role brief's disclosure rule, read verbatim (Codex 4985446031, PR #372
+ * round 2; both assessors): the paragraph that keeps a private-path plan's
+ * restricted specifics out of a public assessment. An amendment brief does
+ * not carry the whole role brief, whose authority and format differ, but it
+ * must carry this, since its answer is posted on the same public PR.
+ */
+export function disclosureRule() {
+  const text = fs.readFileSync(briefPath(), "utf8");
+  const m = text.match(/^\*\*When the PR body carries a sanitized oracle\*\*[\s\S]*?(?=\n\s*\n)/m);
+  if (!m) throw new Error(`review-proxy: the disclosure paragraph is missing from ${briefPath()}; an amendment brief is never composed without it`);
+  return m[0].trim();
+}
+
+/** The locked diff as text the assessors read: each changed locked path, base against result. */
+function lockedDiffText(root, d, { gitText }) {
+  const parts = [];
+  for (const c of d.changes) {
+    const r = gitText(["diff", "--no-color", `${d.base}`, d.head, "--", c.path]);
+    parts.push(`### \`${c.path}\` — ${c.strengthening ? "strengthening" : c.why.join("; ")}`, "", "```diff", r.trim() || "(no textual diff: see the path's state above)", "```", "");
+  }
+  return parts.join("\n");
+}
+
+/**
+ * The amendment brief. Both assessors receive the same words apart from the
+ * identity block, as in a findings round.
+ */
+export function amendmentBrief({ source, pr, d, diffText, oracle, note = "", assessmentFile, sanitizedOracle = null }) {
+  return [
+    `# Acceptance amendment — PR #${pr}`,
+    "",
+    identityBlock(source),
+    "## What you are asked",
+    "",
+    "This pull request changes **locked acceptance tests**: tests that turn an approved plan's Product Intent",
+    "and Must Not Change items into checks that drive the product the way a user would. They merged before",
+    "the build, and the builder may change them only when you and the other assessor both explicitly agree",
+    "to this exact change (David, 2026-12-18). Your agreement is what opens the lock; nobody else's is asked.",
+    "",
+    "Decide whether to agree. Agree only if, having read the locked diff below and the plan items it serves:",
+    "",
+    "1. **What each plan item means is unchanged.** A change to what an item promises is a change of scope,",
+    "   and scope is David's. If the change alters meaning, refuse and say it goes to David; no agreement of",
+    "   yours can make it acceptable.",
+    "2. **The test still proves its item as a user would see it**, no weaker than before: nothing it",
+    "   asserted that the item needs is dropped, loosened, skipped or made unreachable.",
+    "3. **The change is needed**: a test that was wrong, flaky, or broken by an agreed change elsewhere.",
+    "   \"The build does not pass it\" is not a reason; that is what the lock exists to catch.",
+    "",
+    "Read the checkout to verify; do not take the builder's account as evidence. The checkout is at the",
+    "head below and is clean; the dispatch refuses otherwise.",
+    "",
+    "## The binding",
+    "",
+    `- **Head:** \`${d.head}\``,
+    `- **Base:** \`${d.base}\` (\`origin/main\`)`,
+    `- **Locked diff sha256:** \`${d.diffHash}\` — your comment is posted against this hash, and the gate`,
+    "  accepts it only while the head and this hash are current.",
+    "",
+    "## The plan items (the oracle)",
+    "",
+    oracle.trim(),
+    "",
+    "## What you may publish",
+    "",
+    "Your answer is posted verbatim on a public pull request.",
+    "",
+    disclosureRule(),
+    "",
+    sanitizedOracle
+      ? `This plan took the private path. The oracle above is the full text, for you to read. The PR body's sanitized copy, below, is the only wording you may publish, and its labels are how you name each item:\n\n${sanitizedOracle.trim()}`
+      : "Where the plan took the private path and no sanitized copy is given here, name each item by its id alone (`PI-1`, `MNC-2`) and keep your public reasoning general: what the test checked and whether it still does, never what the item says.",
+    "",
+    "## The locked diff",
+    "",
+    diffText,
+    note.trim() ? `## The builder's note\n\n${cap(note, MAX_NOTE_CHARS)}\n` : "",
+    "## How to answer",
+    "",
+    deliveryLine(source, assessmentFile, "assessment"),
+    "- Say what the change does to each affected test and item, what you verified and how.",
+    "- **End with one line, exactly `Verdict: agree` or `Verdict: refuse`.** Anything else counts as a refusal.",
+    "",
+  ].join("\n");
+}
+
+/** The comment the gate reads, rendered from the package record. */
+export function amendmentComment({ source, failed = false, reason = "", record, markdown = "" }) {
+  const who = SOURCE_NAMES[source];
+  if (failed) {
+    return [
+      `## ${who} — acceptance amendment: **dispatch failed**`,
+      "",
+      `No assessment from ${who} exists for this amendment: ${reason}. This is a failure of the dispatch, not a`,
+      "refusal and not an agreement, and the lock stays shut.",
+    ].join("\n");
+  }
+  const verdict = finalVerdict(markdown);
+  return [
+    `## ${who} — acceptance amendment`,
+    "",
+    `Assessed at ${record.head}, locked diff ${record.diffHash}`,
+    "",
+    `Verdict: ${verdict}`,
+    "",
+    "---",
+    "",
+    markdown.trim(),
+  ].join("\n");
+}
+
+const realGit = (root) => (args) => {
+  const r = spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${String(r.stderr ?? "").trim()}`);
+  return r.stdout;
+};
+
+/**
+ * `--acceptance-amendment`: compose (Astra dispatched, or `--prompt-only` for
+ * the Fable assessor) or `--render`. Compose records the package; render
+ * refuses unless the checkout is still the recorded head, clean, and its
+ * locked diff still hashes to the recorded value.
+ */
+export function amendmentMain(flags, { root, run = spawnSyncDefault, git = defaultGit, log = console.error, io = undefined, localDiff = localLockedDiff } = {}) {
+  const source = flags.source ?? "astra";
+  const gitText = realGit(root);
+  let record;
+  try {
+    assertCheckout(root, flags.commit, { git });
+    const d = localDiff(root, { baseRev: DOCUMENTATION_BASE_REF, headRev: "HEAD" });
+    if (!d.enabled) throw new Error("this repository's overlay does not enable the acceptance lock; there is nothing to amend");
+    if (!d.changes.some((c) => !c.strengthening)) throw new Error("this branch changes no locked acceptance file beyond strengthening moves; no amendment is needed");
+    record = { pr: flags.pr, head: d.head, base: d.base, diffHash: d.diffHash, changes: d.changes };
+    if (flags.render) {
+      let pkg;
+      try {
+        pkg = JSON.parse(fs.readFileSync(amendmentPackagePath(root, flags.pr, source), "utf8"));
+      } catch {
+        throw new Error(`no ${source} package was composed for PR #${flags.pr}; compose and dispatch ${source} first`);
+      }
+      if (pkg.head !== record.head) throw new Error(`the package was composed at ${pkg.head.slice(0, 10)} and the checkout is at ${record.head.slice(0, 10)}; dispatch again for this head`);
+      if (pkg.diffHash !== record.diffHash) throw new Error(`the locked diff changed since dispatch (${pkg.diffHash.slice(0, 10)} → ${record.diffHash.slice(0, 10)}): the base moved or the tree did. Dispatch again; an answer about another diff is not posted`);
+      const file = amendmentAssessmentPath(root, flags.pr, source);
+      let markdown = "";
+      try {
+        markdown = fs.readFileSync(file, "utf8").trim();
+      } catch {
+        markdown = "";
+      }
+      if (!markdown) {
+        process.stdout.write(`${amendmentComment({ source, failed: true, reason: `${source} wrote no assessment` })}\n`);
+        return 1;
+      }
+      process.stdout.write(`${amendmentComment({ source, record: pkg, markdown })}\n`);
+      return 0;
+    }
+  } catch (err) {
+    log(`review-proxy: ${err.message}`);
+    return 2;
+  }
+  let prompt;
+  const file = amendmentAssessmentPath(root, flags.pr, source);
+  try {
+    if (!flags.oracleFile) throw new Error("--oracle-file is required: the plan items the locked tests serve, as agreed with David");
+    prompt = amendmentBrief({
+      source,
+      pr: flags.pr,
+      d: record,
+      diffText: lockedDiffText(root, record, { gitText }),
+      oracle: fs.readFileSync(flags.oracleFile, "utf8"),
+      note: flags.note ?? "",
+      assessmentFile: file,
+      sanitizedOracle: flags.sanitizedOracleFile ? fs.readFileSync(flags.sanitizedOracleFile, "utf8") : null,
+    });
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    ensureReviewsIgnored(root);
+    fs.rmSync(file, { force: true });
+    // This assessor's own package: a compose replaces it and clears this
+    // assessor's answer, and never touches the other assessor's pair.
+    const pkgFile = amendmentPackagePath(root, flags.pr, source);
+    fs.writeFileSync(pkgFile, `${JSON.stringify(record, null, 2)}\n`);
+  } catch (err) {
+    log(`review-proxy: ${err.message}`);
+    return 2;
+  }
+  if (flags.promptOnly) {
+    process.stdout.write(`${prompt}\n`);
+    return 0;
+  }
+  if (source !== "astra") {
+    log("review-proxy: the Fable assessor is dispatched by the builder; use --prompt-only for its package and --render to post its answer");
+    return 2;
+  }
+  const status = signInStatus({ run });
+  if (!status.signedIn) {
+    log(`review-proxy: ${SIGN_IN_INSTRUCTIONS}`);
+    return 2;
+  }
+  const reviewer = modelTier("strongestCodex", io);
+  const outcome = runCodex({ prompt, outFile: file, model: reviewer.id, effort: reviewer.effort, sandbox: SANDBOX, cwd: root, timeoutMs: DEFAULT_TIMEOUT_MS, run });
+  log(`review-proxy: acceptance amendment on ${reviewer.id} (${reviewer.effort}, ${SANDBOX}) — ${outcome.seconds}s; ${usageLine(outcome.usage)}`);
+  let markdown = "";
+  try {
+    markdown = outcome.status === 0 ? fs.readFileSync(file, "utf8").trim() : "";
+  } catch {
+    markdown = "";
+  }
+  if (!markdown) {
+    process.stdout.write(`${amendmentComment({ source: "astra", failed: true, reason: outcome.status === 0 ? "Astra wrote no assessment" : `the reviewer process exited ${outcome.status}` })}\n`);
+    return 1;
+  }
+  process.stdout.write(`${amendmentComment({ source: "astra", record, markdown })}\n`);
+  return 0;
 }
 
 // `pathToFileURL`, never a hand-built `file://` string: the two differ whenever

@@ -7,6 +7,11 @@ description: Use when implementing any feature or bugfix, before writing impleme
 
 # Test-Driven Development (TDD)
 
+> **Local note (KITT #370).** Under the acceptance lock, a feature's locked
+> acceptance tests come from its acceptance PR and are not this cycle's to
+> write, edit or skip; TDD here covers the tests the increment adds around
+> them ([`planning-contract.md`](../../../docs/ai-context/planning-contract.md), section 9).
+>
 > **Local note (KITT #168).** The "ask your human partner" exception
 > below for a throwaway prototype is already answered for a feature David has
 > declared prototype phase: the declaration removes tests as a bar — the

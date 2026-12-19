@@ -154,7 +154,8 @@ scoped to the active repository (see *Scope* above):
     PRs' `Oracle source:` line, or in its State of Play's **Artifacts** —
     `docs/plans/PLAN_<SLUG>.md` on a named branch (Planning rule 3: committed
     on the feature branch at approval, on `main` once the first increment
-    merges). A workstream claims a plan by its path in a PR's `Oracle
+    merges — under the acceptance lock, once the acceptance PR merges,
+    before any increment: `planning-contract.md`, section 9). A workstream claims a plan by its path in a PR's `Oracle
     source:` line, or by the plan's path **or its branch name** in the State
     of Play's Artifacts. Read it with `git fetch origin <branch>` and `git
     show origin/<branch>:<path>`; a branch only collaborators can push to is
@@ -171,7 +172,11 @@ scoped to the active repository (see *Scope* above):
     that no open workstream claims, skipping what `/maintenance` §8 skips —
     `plan-review/<slug>-combined` — and any `prototype/<feature>` branch the
     *Feature phases* registry names, which Step 3 already ranks. On `main`
-    it is usually finished: count it in one line. On a branch it gets one
+    it is usually finished — but under the acceptance lock a plan reaches
+    `main` with its acceptance PR, before the build, so read the feature's
+    `.agents/acceptance/<feature>.json` first: a `builtThrough` short of the
+    plan's last increment, or any item `pending`, is an unfinished build.
+    Otherwise count it in one line. On a branch it gets one
     line each: branch, file, and that head's PR history (`list_pull_requests`,
     `head: <owner>:<branch>`, `state: all` — §8's lookup). A PR closed
     unmerged or a closed workstream is a stopped build, and is said to be
@@ -181,7 +186,8 @@ scoped to the active repository (see *Scope* above):
     which, say so. A stopped build is never offered as work to restart.
   - **The plan gives the sequence; the record gives the position.** The
     sequence is the plan's increments in order (its phases, where it has
-    them) and, inside the current one, its *Implementation Steps*. The
+    them; under the acceptance lock the acceptance PR comes first, and the
+    manifest's `builtThrough` names the last increment merged) and, inside the current one, its *Implementation Steps*. The
     position is read from, newest first: the State of Play's
     **Where it actually stands** and **What you need to do**, the scope line
     of each merged increment's PR, and the commits on the open branch. Only

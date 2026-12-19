@@ -2,11 +2,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { deflateRawSync } from "node:zlib";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  decide, evaluate, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT,
+  decide, evaluate, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT, unzip, watchMain,
 } from "../review-gate.mjs";
+import { parseOverlay, lockHash, lockedChanges, lockedDiffHash, treeOf, AUDIT_LABEL } from "../acceptance-lock.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CODEX = { login: "chatgpt-codex-connector[bot]" };
@@ -512,4 +515,754 @@ test("every setup-node step in the gate turns package-manager caching off", () =
   const steps = readFileSync(file, "utf8").split(/\n(?=\s*- (?:uses|name|run):)/).filter((s) => /uses:\s*actions\/setup-node@/.test(s));
   assert.ok(steps.length > 0, "found the setup-node step");
   for (const s of steps) assert.match(s, /^\s*package-manager-cache:\s*false\s*$/m, "setup-node must not cache: the gate installs nothing");
+});
+
+// ── The Shell: locked acceptance tests (KITT #370, PLAN_LOCKED_ACCEPTANCE.md) ─
+//
+// A synthetic enabled repository: an overlay declaration on the base, one
+// feature ("share") with a plan, a manifest, two spec files and a helper, and
+// a Playwright results artifact built per case. Each case states the plan's
+// Testing Plan line it covers.
+
+const sha256 = (s) => createHash("sha256").update(s).digest("hex");
+const HEAD = "a".repeat(40);
+const OVERLAY_MD = [
+  "# Overlay declarations", "", "## Acceptance lock", "",
+  "- Acceptance lock: enabled",
+  "- Product paths: `app/**`, `e2e/**`",
+  "- Acceptance fixture: `e2e/acceptance/fixture.ts`",
+  "- Evidence workflow: `Build`",
+  "- Evidence artifact: `acceptance-results`",
+  "", "## Something else", "",
+].join("\n");
+const OVERLAY = parseOverlay(OVERLAY_MD);
+const PLAN_PATH = "docs/plans/PLAN_SHARE.md";
+const planMd = (extra = "") => [
+  "# Plan — share", "", "Acceptance lock: required", "",
+  "## Product Intent",
+  "- PI-1 [increment 1]: a visitor can share a fact.",
+  "- PI-2 [increment 2]: the shared card shows the fact's text.",
+  extra,
+  "", "## Must Not Change",
+  "- MNC-1 [increment 1]: signed-out visitors still see facts.",
+  "", "## Testing Plan", "- PI-1 is driven from the fact page.", "",
+].join("\n");
+const SPEC1 = "e2e/acceptance/share.spec.ts";
+const SPEC2 = "e2e/acceptance/share-card.spec.ts";
+const HELPER = "e2e/acceptance/helpers/share.ts";
+const FIXTURE = "e2e/acceptance/fixture.ts";
+const MANIFEST = ".agents/acceptance/share.json";
+const T = {
+  "PI-1": { file: SPEC1, title: "PI-1 a visitor shares a fact" },
+  "PI-2": { file: SPEC2, title: "PI-2 the card shows the text" },
+  "MNC-1": { file: SPEC1, title: "MNC-1 signed-out visitors see facts" },
+};
+const manifestOf = ({ builtThrough = 0, states = {}, digests = [sha256(planMd())], increments = {}, extraItems = {}, tests = {}, helpers = [HELPER], plan = PLAN_PATH, priv = null } = {}) => {
+  const m = { feature: "share", ...(priv ? { private: priv } : { plan }), digests, builtThrough, helpers, items: {} };
+  for (const id of ["PI-1", "PI-2", "MNC-1"]) {
+    m.items[id] = { increment: increments[id] ?? (id === "PI-2" ? 2 : 1), state: states[id] ?? (id === "MNC-1" ? "required" : "pending"), tests: tests[id] ?? [T[id]] };
+  }
+  Object.assign(m.items, extraItems);
+  return JSON.stringify(m, null, 2);
+};
+const baseFiles = (over = {}) => ({
+  "docs/ai-context/overlay-declarations.md": OVERLAY_MD,
+  [PLAN_PATH]: planMd(),
+  [MANIFEST]: manifestOf(),
+  [SPEC1]: "test('PI-1 a visitor shares a fact', ...); test('MNC-1 signed-out visitors see facts', ...);",
+  [SPEC2]: "test('PI-2 the card shows the text', ...);",
+  [HELPER]: "export const share = async (page) => { await expect(page.getByRole('button')).toBeVisible(); };",
+  [FIXTURE]: "export const test = base.extend({ /* obligation-step rule */ });",
+  "app/share.ts": "export {};",
+  ...over,
+});
+// The PR's result: the base with the PR's own files laid over it (null deletes).
+const prFiles = (base, changes) => {
+  const out = { ...base };
+  for (const [p, c] of Object.entries(changes)) {
+    if (c === null) delete out[p];
+    else out[p] = c;
+  }
+  return out;
+};
+
+// One Playwright JSON report. Each row: [testRef, outcome, item?]. Outcomes:
+// pass, pending (fails inside its obligation step), pass-unexpected,
+// fail-outside, error-inside (a second error beside the step's), skipped,
+// interrupted. Every test carries the lock annotation `hash` unless null.
+const pwTest = ({ file, title }, outcome, item, hash) => {
+  const ann = hash === null ? [] : [{ type: "acceptance-lock", description: hash }];
+  const obligation = (error) => ({ title: `${item} obligation`, duration: 1, ...(error ? { error: { message: error } } : {}), steps: [] });
+  const r = {
+    pass: { expectedStatus: "passed", status: "expected", result: { status: "passed", errors: [], steps: [obligation(null)] } },
+    pending: { expectedStatus: "failed", status: "expected", result: { status: "failed", errors: [{ message: "expect(locator).toBeVisible() failed" }], steps: [{ title: "log in", duration: 1, steps: [] }, obligation("expect(locator).toBeVisible() failed")] } },
+    "pass-unexpected": { expectedStatus: "failed", status: "unexpected", result: { status: "passed", errors: [], steps: [obligation(null)] } },
+    "fail-outside": { expectedStatus: "failed", status: "expected", result: { status: "failed", errors: [{ message: "login timed out" }], steps: [{ title: "log in", duration: 1, error: { message: "login timed out" }, steps: [] }] } },
+    "error-inside": { expectedStatus: "failed", status: "expected", result: { status: "failed", errors: [{ message: "expect(locator).toBeVisible() failed" }, { message: "TypeError: cannot read properties of undefined" }], steps: [obligation("expect(locator).toBeVisible() failed")] } },
+    "required-fails": { expectedStatus: "passed", status: "unexpected", result: { status: "failed", errors: [{ message: "expect(locator).toBeVisible() failed" }], steps: [obligation("expect(locator).toBeVisible() failed")] } },
+    skipped: { expectedStatus: "skipped", status: "skipped", result: { status: "skipped", errors: [], steps: [] } },
+    interrupted: { expectedStatus: "passed", status: "unexpected", result: { status: "interrupted", errors: [], steps: [] } },
+  }[outcome];
+  return { file: file.replace(/^e2e\//, ""), spec: { title, file: file.replace(/^e2e\//, ""), tests: [{ expectedStatus: r.expectedStatus, status: r.status, annotations: ann, results: [r.result] }] } };
+};
+const report = (rows, hash) => {
+  const byFile = new Map();
+  for (const [ref, outcome, item = ref.title.split(" ")[0]] of rows) {
+    const t = pwTest(ref, outcome, item, hash);
+    if (!byFile.has(t.file)) byFile.set(t.file, []);
+    byFile.get(t.file).push(t.spec);
+  }
+  return { config: { rootDir: "/home/runner/work/r/r/e2e" }, suites: [...byFile].map(([file, specs]) => ({ title: file, file, specs, suites: [] })) };
+};
+const CANARY = { file: "e2e/acceptance/canary.spec.ts", title: "canary" };
+// Evidence for a result tree: rows given, else every item in its manifest state.
+const evidenceFor = (files, rows, { hash, conclusion = "success", reports } = {}) => {
+  const h = hash === undefined ? lockHash(treeOf(files), OVERLAY) : hash;
+  if (!rows) {
+    rows = [[CANARY, "pass", "canary"]];
+    for (const p of Object.keys(files).filter((p) => p.startsWith(".agents/acceptance/"))) {
+      const m = JSON.parse(files[p]);
+      for (const [id, it] of Object.entries(m.items)) for (const t of it.tests) rows.push([t, it.state === "required" ? "pass" : "pending", id]);
+    }
+  }
+  return { status: "completed", conclusion, runId: 77, attempt: 1, reports: reports ?? [report(rows, h)] };
+};
+const ORACLE = (digest = sha256(planMd()), file = "PLAN_SHARE.md") => `Oracle source: ${file}, sha256 ${digest}, approved by David 2026-12-19`;
+const amendment = (who, { head = HEAD, diff, verdict = "agree", login = "TheAnswerManIsHere", at = "2026-01-02T00:00:00Z", failed = false } = {}) => ({
+  id: Math.floor(Math.random() * 1e9), created_at: at, user: { login },
+  body: failed
+    ? `## ${who} — acceptance amendment: **dispatch failed**\n\nNo assessment: timeout.`
+    : `## ${who} — acceptance amendment\n\nAssessed at ${head}, locked diff ${diff}\n\nThe change removes a duplicated wait.\n\nVerdict: ${verdict}\n`,
+});
+// The facts the gate reads for one PR: base and result trees, the changed
+// paths, the evidence, the owner, the head. `body`, `comments`, `labels` are
+// the review gate's own.
+const accFacts = ({ base = baseFiles(), changes = {}, body = "", comments = [], labels = [], evidence, headSha = HEAD } = {}) => {
+  const result = prFiles(base, changes);
+  return {
+    body, labels, comments, reviews: [], reviewComments: [],
+    acceptance: {
+      overlay: OVERLAY, owner: "TheAnswerManIsHere", head: headSha,
+      base: treeOf(base), result: treeOf(result), changed: Object.keys(changes),
+      evidence: evidence === undefined ? evidenceFor(result) : evidence,
+    },
+  };
+};
+const fails = (r, re) => {
+  assert.equal(r.state, "failure", `${r.description}\n${(r.lines ?? []).join("\n")}`);
+  if (re) assert.match([r.description, ...r.lines].join("\n"), re);
+};
+const passes = (r) => assert.equal(r.state, "success", `${r.description}\n${(r.lines ?? []).join("\n")}`);
+// Increment 1 delivered: PI-1 promoted, builtThrough 1, the behaviour in app/.
+const increment1 = (over = {}) => ({
+  "app/share.ts": "export const share = () => true;",
+  [MANIFEST]: manifestOf({ builtThrough: 1, states: { "PI-1": "required" } }),
+  ...over,
+});
+const deliveryBody = (k = 1, extra = "") => `## Summary\n\n${ORACLE()}\nAcceptance: share increment ${k}\n${extra}`;
+
+// ── delivery ─────────────────────────────────────────────────────────────────
+
+test("delivery: a correct increment passes, and the success names the base lock", () => {
+  const r = decide(accFacts({ body: deliveryBody(1), changes: increment1() }));
+  passes(r);
+  assert.match(r.description, /lock [0-9a-f]{7}/);
+  assert.equal(r.baseLock, lockHash(treeOf(baseFiles()), OVERLAY));
+});
+
+test("delivery: an omitted behaviour without promotion fails", () => {
+  const r = decide(accFacts({ body: deliveryBody(1), changes: { "app/share.ts": "export const share = () => true;" } }));
+  fails(r, /PI-1 \(increment 1\) is still pending|builtThrough/);
+});
+
+test("delivery: a promotion without the behaviour fails (the promoted test does not pass)", () => {
+  const changes = increment1({ "app/share.ts": "export {}; // not built" });
+  const result = prFiles(baseFiles(), changes);
+  const rows = [[CANARY, "pass", "canary"], [T["PI-1"], "required-fails"], [T["PI-2"], "pending"], [T["MNC-1"], "pass"]];
+  fails(decide(accFacts({ body: deliveryBody(1), changes, evidence: evidenceFor(result, rows) })), /PI-1 a visitor shares a fact.*(did not pass|failed)/);
+});
+
+test("delivery: a skipped increment fails", () => {
+  const changes = { "app/share.ts": "x", [MANIFEST]: manifestOf({ builtThrough: 2, states: { "PI-1": "required", "PI-2": "required" } }) };
+  fails(decide(accFacts({ body: deliveryBody(2), changes })), /increment 2.*expected increment 1|builtThrough/);
+});
+
+test("delivery: a PR citing a locked plan without the Acceptance line fails", () => {
+  fails(decide(accFacts({ body: `## Summary\n\n${ORACLE()}\n`, changes: increment1() })), /Acceptance: share increment/);
+});
+
+test("delivery: a product PR with no Oracle source line, or a mistyped plan file, fails", () => {
+  fails(decide(accFacts({ body: "## Summary\n\nAcceptance: share increment 1\n", changes: increment1() })), /Oracle source/);
+  fails(decide(accFacts({ body: `${ORACLE(undefined, "PLAN_SHAER.md")}\n`, changes: { "app/other.ts": "x" } })), /PLAN_SHAER\.md.*does not exist/);
+});
+
+test("delivery: a new-template plan without a manifest fails", () => {
+  const base = baseFiles({ "docs/plans/PLAN_NEW.md": "# Plan — new\n\nAcceptance lock: required\n\n## Product Intent\n- PI-1 [increment 1]: x\n" });
+  fails(decide(accFacts({ base, body: "Oracle source: PLAN_NEW.md, sha256 " + "b".repeat(64) + "\n", changes: { "app/new.ts": "x" } })), /Acceptance lock: required.*no (admitted )?manifest/);
+});
+
+test("delivery: a pre-activation plan and a bugfix tier both pass", () => {
+  const base = baseFiles({ "docs/plans/PLAN_OLD.md": "# Plan — old\n\n## Product Intent\n- the old way\n" });
+  passes(decide(accFacts({ base, body: "Oracle source: PLAN_OLD.md, sha256 " + "c".repeat(64) + "\n", changes: { "app/old.ts": "x" } })));
+  passes(decide(accFacts({ body: "Oracle source: bugfix Tier A — regression test in app/old.test.ts\n", changes: { "app/old.ts": "x" } })));
+  passes(decide(accFacts({ body: "Oracle source: no plan\n", changes: { "app/old.ts": "x" } })));
+});
+
+test("delivery: an unrelated PR and a later increment both pass", () => {
+  // Unrelated: a docs-only PR touches no product path and needs no evidence.
+  passes(decide(accFacts({ body: "", changes: { "docs/notes.md": "x" }, evidence: null })));
+  // A later increment, after increment 1 merged.
+  const after1 = prFiles(baseFiles(), increment1());
+  const changes = { "app/card.ts": "x", [MANIFEST]: manifestOf({ builtThrough: 2, states: { "PI-1": "required", "PI-2": "required" } }) };
+  passes(decide(accFacts({ base: after1, body: deliveryBody(2), changes })));
+});
+
+test("delivery: a plan digest the manifest has not admitted fails until a revised acceptance PR admits it", () => {
+  const revised = planMd("- PI-3 [increment 2]: the card has a share count.");
+  const base = baseFiles({ [PLAN_PATH]: revised });
+  const body = `${ORACLE(sha256(revised))}\nAcceptance: share increment 1\n`;
+  fails(decide(accFacts({ base, body, changes: increment1() })), /has not admitted/);
+});
+
+// ── locked changes ───────────────────────────────────────────────────────────
+
+const lockedEdits = {
+  "an edited assertion": { [SPEC1]: "test('PI-1 a visitor shares a fact', ...); // assertion loosened" },
+  "a deleted spec": { [SPEC2]: null },
+  "a mapping dropped": { [MANIFEST]: manifestOf({ tests: { "PI-2": [T["PI-1"]] } }) },
+  "a weakened listed helper": { [HELPER]: "export const share = async () => {};" },
+  "a changed acceptance fixture": { [FIXTURE]: "export const test = base;" },
+  "required → pending": { [MANIFEST]: manifestOf({ states: { "MNC-1": "pending" } }) },
+  "an increment moved later": { [MANIFEST]: manifestOf({ increments: { "PI-1": 2 } }) },
+};
+
+for (const [name, changes] of Object.entries(lockedEdits)) {
+  test(`locked change: ${name} fails without an amendment`, () => {
+    fails(decide(accFacts({ body: "Oracle source: no plan\n", changes })), /locked/i);
+  });
+  test(`locked change: ${name} fails on a Trivial-class PR and on a waived PR`, () => {
+    fails(decide(accFacts({ body: "Review class: trivial\n", changes, evidence: null })), /locked/i);
+    const waiver = { id: 1, created_at: "2026-01-02T00:00:00Z", body: "Review gate waived: Astra down" };
+    fails(decide(accFacts({ body: "Oracle source: no plan\n", labels: [WAIVER_LABEL], comments: [waiver], changes })), /locked/i);
+  });
+}
+
+test("locked change: an authorised removal reconciles against the resulting manifest", () => {
+  // PI-2's test is removed and its spec deleted; the mapping moves PI-2 onto a new spec.
+  const NEW = { file: "e2e/acceptance/share-card-v2.spec.ts", title: "PI-2 the card shows the text (v2)" };
+  const changes = { [SPEC2]: null, [NEW.file]: "test(...)", [MANIFEST]: manifestOf({ tests: { "PI-2": [NEW] } }) };
+  const f = accFacts({ body: "Oracle source: no plan\n", changes });
+  const diff = lockedDiffHash(lockedChanges(f.acceptance.base, f.acceptance.result, OVERLAY), f.acceptance.base, f.acceptance.result);
+  f.comments = [amendment("Astra", { diff }), amendment("Fable", { diff })];
+  passes(decide(f));
+});
+
+test("locked change: a strengthening move needs no agreement", () => {
+  passes(decide(accFacts({ body: deliveryBody(1), changes: increment1() })));
+  const c = lockedChanges(treeOf(baseFiles()), treeOf(prFiles(baseFiles(), increment1())), OVERLAY);
+  assert.ok(c.length === 1 && c[0].strengthening, JSON.stringify(c));
+});
+
+// ── admission (the acceptance PR) ────────────────────────────────────────────
+
+// Before the acceptance PR: the plan only, no manifest, specs or helper.
+const preAcceptance = () => {
+  const b = baseFiles();
+  for (const p of [MANIFEST, SPEC1, SPEC2, HELPER]) delete b[p];
+  delete b[PLAN_PATH];
+  return b;
+};
+const acceptancePR = (over = {}) => ({
+  [PLAN_PATH]: planMd(), [MANIFEST]: manifestOf(),
+  [SPEC1]: baseFiles()[SPEC1], [SPEC2]: baseFiles()[SPEC2], [HELPER]: baseFiles()[HELPER],
+  ...over,
+});
+
+test("admission: complete coverage passes", () => {
+  passes(decide(accFacts({ base: preAcceptance(), body: `${ORACLE()}\n`, changes: acceptancePR() })));
+});
+
+test("admission: a missing id fails", () => {
+  const m = JSON.parse(manifestOf());
+  delete m.items["MNC-1"];
+  fails(decide(accFacts({ base: preAcceptance(), body: `${ORACLE()}\n`, changes: acceptancePR({ [MANIFEST]: JSON.stringify(m) }) })), /MNC-1.*no test/);
+});
+
+test("admission: a missing spec fails", () => {
+  const changes = acceptancePR();
+  delete changes[SPEC2];
+  fails(decide(accFacts({ base: preAcceptance(), body: `${ORACLE()}\n`, changes })), /share-card\.spec\.ts.*does not exist/);
+});
+
+test("admission: a wrong digest fails", () => {
+  fails(decide(accFacts({ base: preAcceptance(), body: `${ORACLE("d".repeat(64))}\n`, changes: acceptancePR() })), /digest/);
+});
+
+test("admission: an increment other than the plan's fails", () => {
+  fails(decide(accFacts({ base: preAcceptance(), body: `${ORACLE()}\n`, changes: acceptancePR({ [MANIFEST]: manifestOf({ increments: { "PI-2": 1 } }) }) })), /PI-2.*increment 1.*plan assigns increment 2/);
+});
+
+test("admission: the head's results must show each item in its declared state", () => {
+  const changes = acceptancePR();
+  const result = prFiles(preAcceptance(), changes);
+  // PI-1 declared pending, but the behaviour already exists: it passes.
+  const rows = [[CANARY, "pass", "canary"], [T["PI-1"], "pass-unexpected"], [T["PI-2"], "pending"], [T["MNC-1"], "pass"]];
+  fails(decide(accFacts({ base: preAcceptance(), body: `${ORACLE()}\n`, changes, evidence: evidenceFor(result, rows) })), /PI-1.*passed/);
+});
+
+test("admission: the private path is checked for internal completeness only", () => {
+  const digest = "e".repeat(64);
+  const changes = acceptancePR({ [MANIFEST]: manifestOf({ priv: "PLAN_SECRET.md", digests: [digest] }) });
+  delete changes[PLAN_PATH];
+  const body = `Oracle source: PLAN_SECRET.md, sha256 ${digest}, private path\n`;
+  const r = decide(accFacts({ base: preAcceptance(), body, changes }));
+  passes(r);
+  assert.ok(r.lines.some((l) => /private path/.test(l) && /internal completeness/.test(l)), r.lines.join("\n"));
+  const m = JSON.parse(changes[MANIFEST]);
+  m.items["PI-2"].tests = [];
+  fails(decide(accFacts({ base: preAcceptance(), body, changes: { ...changes, [MANIFEST]: JSON.stringify(m) } })), /PI-2.*no test/);
+});
+
+// ── execution ────────────────────────────────────────────────────────────────
+
+const execCase = (mutate, opts = {}) => {
+  const changes = { "app/other.ts": "x" };
+  const result = prFiles(baseFiles(), changes);
+  const rows = [[CANARY, "pass", "canary"], [T["PI-1"], "pending"], [T["PI-2"], "pending"], [T["MNC-1"], "pass"]];
+  return decide(accFacts({ body: "Oracle source: no plan\n", changes, evidence: evidenceFor(result, mutate(rows), opts) }));
+};
+
+test("execution: the baseline unrelated product PR passes", () => passes(execCase((r) => r)));
+
+test("execution: missing, skipped and interrupted results fail", () => {
+  fails(execCase((r) => r.filter(([t]) => t !== T["PI-2"])), /PI-2 the card shows the text.*missing/);
+  fails(execCase((r) => r.map((x) => (x[0] === T["MNC-1"] ? [x[0], "skipped"] : x))), /MNC-1.*skipped/);
+  fails(execCase((r) => r.map((x) => (x[0] === T["MNC-1"] ? [x[0], "interrupted"] : x))), /MNC-1.*interrupted/);
+});
+
+test("execution: a pending test failing outside its obligation step fails", () => {
+  fails(execCase((r) => r.map((x) => (x[0] === T["PI-1"] ? [x[0], "fail-outside"] : x))), /PI-1.*outside its obligation step/);
+});
+
+test("execution: an unrelated error inside a pending test fails", () => {
+  fails(execCase((r) => r.map((x) => (x[0] === T["PI-1"] ? [x[0], "error-inside"] : x))), /PI-1.*outside its obligation step|TypeError/);
+});
+
+test("execution: evidence from only one of the parallel and serial invocations fails", () => {
+  const changes = { "app/other.ts": "x" };
+  const result = prFiles(baseFiles(), changes);
+  const h = lockHash(treeOf(result), OVERLAY);
+  const parallel = report([[CANARY, "pass", "canary"], [T["PI-1"], "pending"], [T["MNC-1"], "pass"]], h);
+  const serial = report([[T["PI-2"], "pending"]], h);
+  passes(decide(accFacts({ body: "Oracle source: no plan\n", changes, evidence: evidenceFor(result, null, { reports: [parallel, serial] }) })));
+  fails(decide(accFacts({ body: "Oracle source: no plan\n", changes, evidence: evidenceFor(result, null, { reports: [parallel] }) })), /PI-2.*missing/);
+});
+
+test("execution: a workflow-only change is reconciled where Execution paths are declared (Codex 4985392762)", () => {
+  const withExec = parseOverlay(OVERLAY_MD.replace("- Evidence artifact: `acceptance-results`", "- Evidence artifact: `acceptance-results`\n- Execution paths: `.github/workflows/**`, `scripts/lanes.json`"));
+  assert.deepEqual(withExec.executionPaths, [".github/workflows/**", "scripts/lanes.json"]);
+  assert.deepEqual(withExec.problems, [], "the field is optional");
+  const changes = { ".github/workflows/build.yml": "lanes changed" };
+  const result = prFiles(baseFiles(), changes);
+  // The artifact drops PI-2's locked test.
+  const dropped = evidenceFor(result, [[CANARY, "pass", "canary"], [T["PI-1"], "pending"], [T["MNC-1"], "pass"]]);
+  const run = (overlay, evidence, body = "") => {
+    const f = accFacts({ body, changes, evidence });
+    f.acceptance.overlay = overlay;
+    return decide(f);
+  };
+  // Without the field: exactly as before, no evidence owed.
+  passes(run(OVERLAY, dropped));
+  passes(run(OVERLAY, null));
+  // With it: the missing locked test fails; complete evidence passes with no Oracle source or Acceptance line.
+  fails(run(withExec, dropped), /PI-2.*missing/);
+  passes(run(withExec, evidenceFor(result)));
+  // An exempt class is not reconciled.
+  passes(run(withExec, dropped, "Review class: trivial\n"));
+});
+
+test("execution: a manifest-only change needs evidence too", () => {
+  const changes = increment1();
+  delete changes["app/share.ts"];
+  const f = accFacts({ body: deliveryBody(1), changes, evidence: { status: "completed", conclusion: "success", runId: 1, attempt: 1, reports: [] } });
+  fails(decide(f), /no acceptance results/);
+});
+
+test("execution: before Build completes the gate is pending; after completion it decides", () => {
+  const r = decide(accFacts({ body: "Oracle source: no plan\n", changes: { "app/other.ts": "x" }, evidence: { status: "pending" } }));
+  assert.equal(r.state, "pending");
+  assert.match(r.description, /waiting for acceptance evidence/);
+  passes(execCase((x) => x));
+});
+
+test("execution: a failed run's evidence is refused, and a recovered rerun is read", () => {
+  fails(execCase((x) => x, { conclusion: "failure" }), /concluded failure/);
+  passes(execCase((x) => x, { conclusion: "success" }));
+});
+
+test("execution: a waiting check never covers a failure elsewhere", () => {
+  // Pending evidence plus a locked change without amendment is a failure, not pending.
+  const r = decide(accFacts({ body: "Oracle source: no plan\n", changes: lockedEdits["an edited assertion"], evidence: { status: "pending" } }));
+  fails(r, /locked/);
+});
+
+// ── amendments ───────────────────────────────────────────────────────────────
+
+const amended = (comments) => {
+  const f = accFacts({ body: "Oracle source: no plan\n", changes: lockedEdits["an edited assertion"] });
+  const diff = lockedDiffHash(lockedChanges(f.acceptance.base, f.acceptance.result, OVERLAY), f.acceptance.base, f.acceptance.result);
+  f.comments = comments(diff);
+  return f;
+};
+
+test("amendment: two valid agreements pass", () => {
+  passes(decide(amended((diff) => [amendment("Astra", { diff }), amendment("Fable", { diff })])));
+});
+
+test("amendment: an outsider, a stale hash, an agreement then a refusal, one missing, and a failed dispatch each fail", () => {
+  fails(decide(amended((diff) => [amendment("Astra", { diff }), amendment("Fable", { diff, login: "someone-else" })])), /Fable/);
+  fails(decide(amended((diff) => [amendment("Astra", { diff }), amendment("Fable", { diff: "0".repeat(64) })])), /Fable.*locked diff/);
+  fails(decide(amended((diff) => [amendment("Astra", { diff, head: "b".repeat(40) }), amendment("Fable", { diff })])), /Astra.*head/);
+  fails(decide(amended((diff) => [
+    amendment("Astra", { diff }), amendment("Fable", { diff }),
+    amendment("Fable", { diff, verdict: "disagree", at: "2026-01-03T00:00:00Z" }),
+  ])), /Fable.*disagree/);
+  fails(decide(amended((diff) => [amendment("Astra", { diff })])), /Fable.*missing/);
+  fails(decide(amended((diff) => [amendment("Astra", { diff }), amendment("Fable", { failed: true })])), /Fable.*dispatch failed/);
+});
+
+test("amendment: a qualified verdict field is not an agreement (Codex 4985392758)", () => {
+  for (const verdict of ["agree only after the assertion is restored", "agreed", "agree, with conditions"]) {
+    fails(decide(amended((diff) => [amendment("Astra", { diff }), amendment("Fable", { diff, verdict })])), /Fable: verdict/);
+  }
+  // The first Verdict line is the header's; a later "Verdict: agree" in the prose cannot stand in for it.
+  const f = amended((diff) => [amendment("Astra", { diff }), amendment("Fable", { diff, verdict: "refuse" })]);
+  f.comments[1].body += "\nAn agreement would read:\nVerdict: agree\n";
+  fails(decide(f), /Fable: verdict refuse/);
+});
+
+test("amendment: Trivial-class and waived PRs editing a locked file still need both agreements", () => {
+  for (const extra of [{ body: "Review class: trivial\n" }, { labels: [WAIVER_LABEL] }]) {
+    const f = amended(() => [{ id: 1, created_at: "2026-01-02T00:00:00Z", body: "Review gate waived: Astra down" }]);
+    Object.assign(f, extra);
+    fails(decide(f), /locked/);
+  }
+});
+
+// ── baseline: evidence must have run the current lock ───────────────────────
+
+test("baseline: evidence tested against an old locked set is refused, and recovers after a base merge", () => {
+  // Main moved on: increment 1 merged, so the lock changed under this open PR.
+  const main1 = prFiles(baseFiles(), increment1());
+  const changes = { "app/other.ts": "x" };
+  const oldResult = prFiles(baseFiles(), changes);
+  const stale = evidenceFor(oldResult, [[CANARY, "pass", "canary"], [T["PI-1"], "pending"], [T["PI-2"], "pending"], [T["MNC-1"], "pass"]]);
+  fails(decide(accFacts({ base: main1, body: "Oracle source: no plan\n", changes, evidence: stale })), /tested lock [0-9a-f]{7}.*merge/);
+  // A re-evaluation, or a rerun of the old Build (same merge revision), carries the same hash: still refused.
+  fails(decide(accFacts({ base: main1, body: "Oracle source: no plan\n", changes, evidence: { ...stale, attempt: 2 } })), /tested lock/);
+  // After merging main in, a fresh Build tests the current lock.
+  passes(decide(accFacts({ base: main1, body: "Oracle source: no plan\n", changes })));
+});
+
+test("baseline: a base change outside the locked set needs no new Build", () => {
+  const moved = baseFiles({ "app/unrelated.ts": "changed on main", "README.md": "x" });
+  const changes = { "app/other.ts": "x" };
+  const evidence = evidenceFor(prFiles(baseFiles(), changes));
+  passes(decide(accFacts({ base: moved, body: "Oracle source: no plan\n", changes, evidence })));
+});
+
+test("baseline: a promoting increment changes the lock hash, and so does a spec-only amendment", () => {
+  const h0 = lockHash(treeOf(baseFiles()), OVERLAY);
+  assert.notEqual(lockHash(treeOf(prFiles(baseFiles(), increment1())), OVERLAY), h0);
+  assert.notEqual(lockHash(treeOf(prFiles(baseFiles(), lockedEdits["an edited assertion"])), OVERLAY), h0);
+  assert.equal(lockHash(treeOf(prFiles(baseFiles(), { "app/x.ts": "y" })), OVERLAY), h0);
+});
+
+// ── a revised plan ───────────────────────────────────────────────────────────
+
+const REVISED = planMd("- PI-3 [increment 2]: the card has a share count.");
+const PI3 = { file: "e2e/acceptance/share-count.spec.ts", title: "PI-3 the card has a share count" };
+
+test("plan revision: a same-filename revision adding a requirement leaves the old manifest insufficient", () => {
+  const changes = { [PLAN_PATH]: REVISED, "app/share.ts": "x", [MANIFEST]: manifestOf({ builtThrough: 1, states: { "PI-1": "required" } }) };
+  fails(decide(accFacts({ body: `${ORACLE(sha256(REVISED))}\nAcceptance: share increment 1\n`, changes })), /has not admitted/);
+});
+
+test("revised acceptance PR: a new digest and its obligations, without advancing builtThrough, then implementation uses it", () => {
+  const manifest = manifestOf({ digests: [sha256(planMd()), sha256(REVISED)], extraItems: { "PI-3": { increment: 2, state: "pending", tests: [PI3] } } });
+  const changes = { [PLAN_PATH]: REVISED, [MANIFEST]: manifest, [PI3.file]: "test('PI-3 ...')" };
+  passes(decide(accFacts({ body: `${ORACLE(sha256(REVISED))}\n`, changes })));
+  // Missing PI-3's mapping: the revision is incomplete.
+  const short = { ...changes, [MANIFEST]: manifestOf({ digests: [sha256(planMd()), sha256(REVISED)] }) };
+  fails(decide(accFacts({ body: `${ORACLE(sha256(REVISED))}\n`, changes: short })), /PI-3.*no test/);
+  // Advancing builtThrough in the same PR is refused.
+  const advancing = { ...changes, "app/share.ts": "y", [MANIFEST]: manifestOf({ builtThrough: 1, states: { "PI-1": "required" }, digests: [sha256(planMd()), sha256(REVISED)], extraItems: { "PI-3": { increment: 2, state: "pending", tests: [PI3] } } }) };
+  fails(decide(accFacts({ body: `${ORACLE(sha256(REVISED))}\nAcceptance: share increment 1\n`, changes: advancing })), /revised acceptance PR.*builtThrough/);
+  // Then increment 1 cites the new digest and passes.
+  const after = prFiles(baseFiles(), changes);
+  const inc = { "app/share.ts": "y", [MANIFEST]: manifestOf({ builtThrough: 1, states: { "PI-1": "required" }, digests: [sha256(planMd()), sha256(REVISED)], extraItems: { "PI-3": { increment: 2, state: "pending", tests: [PI3] } } }) };
+  passes(decide(accFacts({ base: after, body: `${ORACLE(sha256(REVISED))}\nAcceptance: share increment 1\n`, changes: inc })));
+});
+
+test("an enabled repository with no acceptance facts read is untouched by the lock", () => {
+  // Disabled overlay: the gate's old decision stands alone.
+  assert.equal(parseOverlay("# Overlay\n\n## Feature phases\n").enabled, false);
+  assert.equal(parseOverlay("## Acceptance lock\n\n- Acceptance lock: not yet\n").enabled, false);
+});
+
+// ── The Shell's I/O: a stub repository with revisions, runs and artifacts ───
+
+// A zip archive (stored or deflated) the way upload-artifact serves one.
+const zipOf = (entries) => {
+  const locals = [];
+  const centrals = [];
+  let off = 0;
+  for (const [name, text] of entries) {
+    const raw = Buffer.from(text);
+    const data = deflateRawSync(raw);
+    const n = Buffer.from(name);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(8, 8);
+    lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(raw.length, 22); lh.writeUInt16LE(n.length, 26);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(8, 10);
+    ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(n.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, n, data);
+    centrals.push(ch, n);
+    off += 30 + n.length + data.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+};
+
+test("unzip reads an artifact archive", () => {
+  const out = unzip(zipOf([["results-parallel.json", "{\"a\":1}"], ["results-serial.json", "{\"b\":2}"]]));
+  assert.deepEqual(out.map((e) => [e.name, e.data.toString()]), [["results-parallel.json", "{\"a\":1}"], ["results-serial.json", "{\"b\":2}"]]);
+  assert.throws(() => unzip(Buffer.from("not a zip at all, not even close to one")), /not a zip/);
+});
+
+/**
+ * A repository behind the REST API. `refs` maps a sha to its files; `branch`
+ * names the base tip (an array is consumed per read, so the base can move);
+ * `pr` is the PR's head sha, body and changed files; `runs` the evidence
+ * workflow's runs, each with an optional artifact zip.
+ */
+function stubRepo({ refs, branch, pr = null, runs = [], open = [], commits = {}, merged = {}, issues = [], comments = {} }) {
+  const posted = [];
+  const calls = [];
+  let tipReads = 0;
+  const tip = () => (Array.isArray(branch) ? branch[Math.min(tipReads++, branch.length - 1)] : branch);
+  const res = (status, body, { raw = false, link = null } = {}) => ({
+    ok: status >= 200 && status < 300, status,
+    json: async () => body, text: async () => body, arrayBuffer: async () => body,
+    headers: { get: (h) => (h === "link" ? link : null) },
+  });
+  const fetchImpl = async (url, { method, body }) => {
+    const path = url.replace("https://api.github.com/", "");
+    calls.push(`${method} ${path}`);
+    const u = new URL(url.startsWith("http") ? url : `https://api.github.com/${url}`);
+    if (method === "POST") {
+      const b = JSON.parse(body);
+      posted.push({ path, ...b });
+      if (path.endsWith("/dispatches")) return res(204, null);
+      if (path === "repos/o/r/issues") return res(201, { number: 900 + posted.length });
+      return res(201, {});
+    }
+    if (url.startsWith("https://artifacts.example/")) return res(200, runs.find((r) => r.zipUrl === url).zip);
+    let m;
+    if ((m = path.match(/^repos\/o\/r\/contents\/(.+)\?ref=(.+)$/))) {
+      const p = decodeURIComponent(m[1]);
+      const files = refs[decodeURIComponent(m[2])];
+      if (!files) throw new Error(`unknown ref ${m[2]}`);
+      if (p in files && files[p] !== null) return res(200, files[p]);
+      const kids = Object.keys(files).filter((k) => files[k] !== null && k.startsWith(`${p}/`) && !k.slice(p.length + 1).includes("/"));
+      if (kids.length) return res(200, kids.map((k) => ({ type: "file", name: k.slice(p.length + 1), path: k })));
+      return res(404, {});
+    }
+    if (/^repos\/o\/r\/git\/ref\/heads\/main$/.test(path)) return res(200, { object: { sha: tip() } });
+    if (/^repos\/o\/r\/pulls\/1$/.test(u.pathname.slice(1))) return res(200, { number: 1, body: pr.body, labels: [], changed_files: pr.files.length, head: { sha: typeof pr.head === "function" ? pr.head() : pr.head, ref: "feature", repo: { full_name: "o/r" } }, base: { ref: "main", repo: { owner: { login: "TheAnswerManIsHere" } } } });
+    if (path.startsWith("repos/o/r/pulls/1/files")) return res(200, pr.files.map((f) => ({ filename: f, status: "modified" })));
+    if (path.startsWith("repos/o/r/issues/1/comments")) return res(200, pr.comments ?? []);
+    if (path.startsWith("repos/o/r/pulls/1/reviews") || path.startsWith("repos/o/r/pulls/1/comments")) return res(200, []);
+    if (path.startsWith("repos/o/r/actions/runs?")) {
+      const head = u.searchParams.get("head_sha");
+      return res(200, { workflow_runs: runs.filter((r) => r.head_sha === head).map(({ zip, zipUrl, ...r }) => r) });
+    }
+    if ((m = path.match(/^repos\/o\/r\/actions\/runs\/(\d+)\/artifacts/))) {
+      const r = runs.find((x) => String(x.id) === m[1]);
+      return res(200, { artifacts: r?.zip ? [{ name: "acceptance-results", expired: false, created_at: "2026-01-01T00:00:00Z", archive_download_url: r.zipUrl }] : [] });
+    }
+    if ((m = path.match(/^repos\/o\/r\/commits\/([0-9a-z]+)\/pulls$/))) return res(200, merged[m[1]] ? [merged[m[1]]] : []);
+    if ((m = path.match(/^repos\/o\/r\/commits\/([0-9a-z]+)$/))) return res(200, { sha: m[1], parents: [{ sha: commits[m[1]] }] });
+    if (path.startsWith("repos/o/r/pulls?")) return res(200, open);
+    if ((m = path.match(/^repos\/o\/r\/issues\/(\d+)\/comments/))) return res(200, comments[m[1]] ?? []);
+    if (path.startsWith("repos/o/r/issues?")) return res(200, issues);
+    throw new Error(`unrouted ${method} ${path}`);
+  };
+  return { gh: client({ token: "t", fetchImpl }), posted, calls };
+}
+
+const evidenceZip = (files, rows) => {
+  const ev = evidenceFor(files, rows);
+  return zipOf(ev.reports.map((r, i) => [`results-${i}.json`, JSON.stringify(r)]));
+};
+const run = (id, head, { status = "completed", conclusion = "success", zip = null, at = "2026-01-01T00:00:00Z", attempt = 1 } = {}) =>
+  ({ id, name: "Build", head_sha: head, status, conclusion, created_at: at, run_attempt: attempt, zip, zipUrl: `https://artifacts.example/${id}` });
+
+// Increment 1 as a live PR: base B0, head H1.
+const liveIncrement = ({ runs = (resultFiles) => [run(10, HEAD, { zip: evidenceZip(resultFiles) })], branch = "b0", head = HEAD } = {}) => {
+  const base = baseFiles();
+  const changes = increment1();
+  const resultFiles = prFiles(base, changes);
+  return stubRepo({
+    refs: { b0: base, b1: base, [HEAD]: resultFiles },
+    branch,
+    pr: { head, body: deliveryBody(1), files: Object.keys(changes) },
+    runs: runs(resultFiles),
+  });
+};
+
+test("I/O lock: a delivery PR with evidence posts success naming the base lock", async () => {
+  const s = liveIncrement();
+  const r = await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
+  assert.equal(r.posted, "success", `${r.out.description}\n${r.out.lines.join("\n")}`);
+  assert.match(s.posted.at(-1).description, new RegExp(`lock ${lockHash(treeOf(baseFiles()), OVERLAY).slice(0, 7)}$`));
+});
+
+test("I/O lock: a gate run before Build completes is pending; after completion it decides", async () => {
+  let s = liveIncrement({ runs: () => [run(10, HEAD, { status: "in_progress", conclusion: null })] });
+  let r = await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
+  assert.equal(r.posted, "pending");
+  assert.equal(s.posted.at(-1).description, "waiting for acceptance evidence");
+  s = liveIncrement();
+  r = await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
+  assert.equal(r.posted, "success");
+});
+
+test("I/O lock: a superseded head's run is not evidence for the new head", async () => {
+  const s = liveIncrement({ runs: (f) => [run(10, "c".repeat(40), { zip: evidenceZip(f) })] });
+  const r = await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
+  assert.equal(r.posted, "pending");
+});
+
+test("I/O lock: a failed run fails, and a recovered rerun (same run, a later attempt) passes", async () => {
+  let s = liveIncrement({ runs: () => [run(10, HEAD, { conclusion: "failure" })] });
+  assert.equal((await evaluate({ gh: s.gh, repo: "o/r", pr: 1 })).posted, "failure");
+  s = liveIncrement({ runs: (f) => [run(10, HEAD, { attempt: 2, zip: evidenceZip(f) })] });
+  assert.equal((await evaluate({ gh: s.gh, repo: "o/r", pr: 1 })).posted, "success");
+});
+
+test("I/O lock: two Build completions close together read the newest run for the head", async () => {
+  // An older run failed; a newer one for the same head passed. Either
+  // completion's gate run reaches the same decision.
+  const s = liveIncrement({ runs: (f) => [run(10, HEAD, { conclusion: "failure", at: "2026-01-01T00:00:00Z" }), run(11, HEAD, { zip: evidenceZip(f), at: "2026-01-01T00:05:00Z" })] });
+  assert.equal((await evaluate({ gh: s.gh, repo: "o/r", pr: 1 })).posted, "success");
+  const t2 = liveIncrement({ runs: (f) => [run(11, HEAD, { zip: evidenceZip(f), at: "2026-01-01T00:00:00Z" }), run(12, HEAD, { status: "queued", conclusion: null, at: "2026-01-01T00:05:00Z" })] });
+  assert.equal((await evaluate({ gh: t2.gh, repo: "o/r", pr: 1 })).posted, "pending");
+});
+
+test("I/O lock: a base change during an evaluation is evaluated again against the new base", async () => {
+  // The base tip reads b0, then b1 (moved, same lock), then b1 again.
+  const s = liveIncrement({ branch: ["b0", "b1", "b1", "b1"] });
+  const r = await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
+  assert.equal(r.posted, "success");
+  assert.ok(s.calls.filter((c) => /git\/ref\/heads\/main/.test(c)).length >= 3, "the base was re-read");
+  // A base that never settles is left pending for the push's re-evaluation.
+  const restless = liveIncrement({ branch: ["b0", "b1", "b0", "b1", "b0", "b1", "b0"] });
+  const r2 = await evaluate({ gh: restless.gh, repo: "o/r", pr: 1 });
+  assert.equal(r2.posted, "pending");
+  assert.deepEqual(restless.posted.map((p) => p.state), ["pending"]);
+});
+
+test("I/O lock: a repository without the overlay declaration is not read for the lock", async () => {
+  const files = baseFiles();
+  delete files["docs/ai-context/overlay-declarations.md"];
+  const s = stubRepo({ refs: { b0: files, [HEAD]: files }, branch: "b0", pr: { head: HEAD, body: "", files: ["app/x.ts"] } });
+  const r = await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
+  assert.equal(r.posted, "success");
+  assert.ok(!s.calls.some((c) => /actions\/runs/.test(c)), "no evidence read");
+  assert.doesNotMatch(s.posted.at(-1).description, /lock/);
+});
+
+// ── push to main: fan-out and the after-merge audit ─────────────────────────
+
+const pushEvent = (after) => ({ ref: "refs/heads/main", after, repository: { default_branch: "main", owner: { login: "TheAnswerManIsHere" } } });
+
+test("push: a lock change sets every open PR pending before re-evaluating each in its own group", async () => {
+  const p = baseFiles();
+  const c = prFiles(p, increment1());
+  const s = stubRepo({
+    refs: { p0: p, c1: c }, branch: "c1", commits: { c1: "p0" },
+    open: [{ number: 5, head: { sha: "h5" } }, { number: 6, head: { sha: "h6" } }],
+  });
+  const w = await watchMain({ gh: s.gh, repo: "o/r", event: pushEvent("c1") });
+  assert.deepEqual(w.fanned, [5, 6]);
+  const kinds = s.posted.map((x) => (x.path.endsWith("/dispatches") ? `dispatch ${x.inputs.pr}` : `${x.state} ${x.path.split("/").pop()}`));
+  assert.deepEqual(kinds, ["pending h5", "pending h6", "dispatch 5", "dispatch 6"]);
+  assert.equal(w.issue, null, "a strengthening move opens no issue");
+});
+
+test("push: a base change outside the locked set re-evaluates nothing", async () => {
+  const p = baseFiles();
+  const s = stubRepo({ refs: { p0: p, c1: prFiles(p, { "app/x.ts": "y" }) }, branch: "c1", commits: { c1: "p0" }, open: [{ number: 5, head: { sha: "h5" } }] });
+  const w = await watchMain({ gh: s.gh, repo: "o/r", event: pushEvent("c1") });
+  assert.deepEqual(w.fanned, []);
+  assert.deepEqual(s.posted, []);
+});
+
+test("audit: a merged unauthorised change to the parent's locked set opens one issue", async () => {
+  const p = baseFiles();
+  const c = prFiles(p, lockedEdits["a weakened listed helper"]);
+  const mk = (issues = []) => stubRepo({ refs: { p0: p, c1: c }, branch: "c1", commits: { c1: "p0" }, merged: { c1: { number: 42, merge_commit_sha: "c1", merged_at: "x", head: { sha: HEAD } } }, issues });
+  const s = mk();
+  const w = await watchMain({ gh: s.gh, repo: "o/r", event: pushEvent("c1") });
+  const made = s.posted.filter((x) => x.path === "repos/o/r/issues");
+  assert.equal(made.length, 1);
+  assert.match(made[0].title, /unauthorised change in c1.*PR #42/);
+  assert.deepEqual(made[0].labels, [AUDIT_LABEL]);
+  assert.match(made[0].body, /helpers\/share\.ts/);
+  assert.ok(w.issue);
+  // The same push audited again (a rerun) opens no second issue.
+  const again = mk([{ number: 950, title: made[0].title }]);
+  await watchMain({ gh: again.gh, repo: "o/r", event: pushEvent("c1") });
+  assert.equal(again.posted.filter((x) => x.path === "repos/o/r/issues").length, 0);
+});
+
+test("audit: an authorised amendment opens no issue", async () => {
+  const p = baseFiles();
+  const c = prFiles(p, lockedEdits["a weakened listed helper"]);
+  const diff = lockedDiffHash(lockedChanges(treeOf(p), treeOf(c), OVERLAY), treeOf(p), treeOf(c));
+  const s = stubRepo({
+    refs: { p0: p, c1: c }, branch: "c1", commits: { c1: "p0" },
+    merged: { c1: { number: 42, merge_commit_sha: "c1", merged_at: "x", head: { sha: HEAD } } },
+    comments: { 42: [amendment("Astra", { diff }), amendment("Fable", { diff })] },
+  });
+  const w = await watchMain({ gh: s.gh, repo: "o/r", event: pushEvent("c1") });
+  assert.equal(w.issue, null);
+  assert.equal(s.posted.filter((x) => x.path === "repos/o/r/issues").length, 0);
+});
+
+test("push: not the default branch, or the lock not enabled, does nothing", async () => {
+  const s = stubRepo({ refs: { p0: baseFiles(), c1: baseFiles() }, branch: "c1", commits: { c1: "p0" } });
+  assert.deepEqual((await watchMain({ gh: s.gh, repo: "o/r", event: { ...pushEvent("c1"), ref: "refs/heads/other" } })).fanned, []);
+  const off = baseFiles();
+  delete off["docs/ai-context/overlay-declarations.md"];
+  const s2 = stubRepo({ refs: { p0: off, c1: off }, branch: "c1", commits: { c1: "p0" } });
+  await watchMain({ gh: s2.gh, repo: "o/r", event: pushEvent("c1") });
+  assert.deepEqual(s2.posted, []);
+});
+
+test("ordering: the new triggers share the per-PR concurrency group; a push runs alone", () => {
+  assert.equal(prNumber("workflow_run", { workflow_run: { pull_requests: [{ number: 9 }] } }), 9);
+  assert.equal(prNumber("workflow_run", { workflow_run: { pull_requests: [] } }), null);
+  const candidates = [join(here, "../../.github/workflows/review-gate.yml"), join(here, "../../../.github/workflows/review-gate.yml")];
+  const yml = readFileSync(candidates.find((p) => existsSync(p) && /review-gate\.mjs/.test(readFileSync(p, "utf8"))), "utf8");
+  assert.match(yml, /workflow_run:\s*\n\s*workflows: \[Build\]\s*\n\s*types: \[completed\]/);
+  assert.match(yml, /push:\s*\n\s*branches: \[main\]/);
+  const group = yml.match(/group: (.+)/)[1];
+  for (const key of ["github.event.pull_request.number", "github.event.issue.number", "inputs.pr", "github.event.workflow_run.pull_requests[0].number"]) assert.ok(group.includes(key), key);
+  assert.match(group, /github\.run_id/, "a push run never shares, and so never displaces, a PR's group");
 });

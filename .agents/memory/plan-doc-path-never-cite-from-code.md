@@ -12,7 +12,8 @@ occurrences below happened, the plan-review loop committed the plan to a
 `plan-review/<slug>` branch on a draft PR that was never merged, so the path
 did not exist on `main`. From 2026-09-09 to 2026-10-12 a plan was committed
 nowhere. Since 2026-10-12 an approved plan is committed on its feature branch
-and merges with the first increment's PR (`claude-core.md` Planning rule 3),
+and merges with the first increment's PR, or under the acceptance lock with
+the acceptance PR before it (`claude-core.md` Planning rule 3),
 so the path does exist — and the rule still holds, for a different reason: a
 plan is the text David approved on one date, amended by new files and digests
 rather than kept current, so it is the wrong place to send a reader for where

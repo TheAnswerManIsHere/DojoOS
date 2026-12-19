@@ -37,7 +37,8 @@ workstream whose UAT run found it, or nothing when David asked in chat
   came before a round's assessments asks him nothing.
 - **The close-out bar is met** (CLAUDE.md's *Close-out*, all three items) →
   the ready bar is met and **I merge it myself per CLAUDE.md's close-out
-  contract** — re-verify live state, squash-merge, sync the Repl,
+  contract** — re-verify live state (under the acceptance lock, the gate's
+  base lock against `main`'s: `close-out` step 1), squash-merge, sync the Repl,
   verify, report — so `stage:merge` is normally a moment, not a resting
   state. A guardrail- or authority-widening PR merges the same way, with the
   latitude it grants named in the report. The PRs that do not are the ones
@@ -58,6 +59,10 @@ workstream whose UAT run found it, or nothing when David asked in chat
   follows this same flow, plus deleting the doc on a full pass — a tiny
   deletion PR, self-merged; the label move is likewise mine, since the
   `test-run-completion.yml` Action that once made it is retired.
+- **An acceptance PR merges** (under the acceptance lock,
+  `planning-contract.md`, section 9) → back to `stage:coding`,
+  `waiting:claude`, for the first increment: it carries no UAT and closes
+  nothing (`workstream-tracking.md`, the stage list).
 - **The PR merges with "none needed" verification** → `stage:uat` **only
   after the close-out sync checks pass, and only if the PR body carries a
   `## UAT` section ([`uat-doc-format.md`](../../../docs/tests/uat-doc-format.md);
@@ -76,8 +81,9 @@ workstream whose UAT run found it, or nothing when David asked in chat
   is *not* the test by itself — a Tier A fix can be product-visible and
   still ship no UAT section, which is what makes checking for the section
   the right test, not the behavior. **The straight-to-close-out case does not
-  stop at close-out**: with no UAT owed there is nothing left to verify, so
-  in the same pass I finish whatever close-out items remain, set
+  stop at close-out**: with no UAT owed, and no acceptance item of the
+  feature still `pending` (`planning-contract.md`, section 9), there is
+  nothing left to verify, so in the same pass I finish whatever close-out items remain, set
   `stage:done`, and close the issue as completed with a comment naming the
   PR, per
   [`workstream-tracking.md`](../../../docs/ai-context/workstream-tracking.md#closing-an-issue)'s
@@ -127,7 +133,9 @@ checklist**, in the same edit as the phase's own transition:
   `waiting:claude` when the next phase hasn't been opened yet, since an
   unstarted next phase is work owed, not a resting state.
 - **If this was the last phase**, move the parent straight to
-  `stage:close-out` and close it out in the same pass, per
+  `stage:close-out` and close it out in the same pass (under the acceptance
+  lock, it holds there while any item is `pending`: `planning-contract.md`,
+  section 9), per
   `workstream-tracking.md`'s *Closing an issue*: finish what its State of
   Play lists, set `stage:done`, and close it as completed with a comment
   naming the phase PRs. It holds at close-out only with a named remaining

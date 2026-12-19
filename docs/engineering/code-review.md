@@ -31,7 +31,11 @@ exception below), and its
 **Decisions taken on my recommendation** section lists the reversible choices
 the builder proceeded on without asking
 ([`agent-working-rules.md`](../ai-context/agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10))
-— read it, since each is a choice nobody else has weighed yet. Check the code
+— read it, since each is a choice nobody else has weighed yet. Under the
+acceptance lock an implementation PR also carries `Acceptance: <feature>
+increment <k>`, and an acceptance PR's code is its tests: there the check is
+that each numbered item has a test that observes it as a user would
+([`planning-contract.md`](../ai-context/planning-contract.md), section 9). Check the code
 against that, not only against internal consistency: does it implement
 everything the intent called for, does it touch anything the plan marked
 must-not-change, does it match the settled decisions rather than a plausible
@@ -64,7 +68,11 @@ David asked a loop for, the approved plan's digest — otherwise a
 prototype-phase PR has no plan and no bug behind it and is judged by its
 owner alone ([`working-modes.md`](../ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26))
 ([`claude-core.md` Pull requests rule 4](../../.agents/core/claude-core.md#pull-requests)).
-Nothing parses it. In a multi-round plan review, an oracle pasted from an
+Nothing parses it, except the review gate where the acceptance lock is
+enabled: there it finds the feature's manifest by the line and checks the
+digest is one the manifest admitted
+([`planning-contract.md`](../ai-context/planning-contract.md), section 9).
+In a multi-round plan review, an oracle pasted from an
 earlier revision is a plausible failure and an invisible one: the PR looks
 correctly oracled while the code is checked against a plan David never
 approved. A source that names only a title or a mutable branch, or a
@@ -75,7 +83,9 @@ agreed there is the oracle. (Until 2026-09-25 this was a fenced
 
 **A plan's digest is checkable against the committed plan.** An approved
 plan is committed under `docs/plans/` on its feature branch and merges with
-the first increment's PR (`claude-core.md` Planning rule 3), so the file the
+the first increment's PR — or, under the acceptance lock, inside the
+acceptance PR, which merges before any increment (`claude-core.md` Planning
+rule 3; `planning-contract.md`, section 9), so the file the
 line names is in the reviewed tree or on `main`: confirm it is *present and
 specific* (a real filename, a full 64-character digest — not "n/a" or
 something vague), recompute `sha256sum` on that file, and flag a mismatch.
@@ -329,6 +339,9 @@ instead. The full reasoning is in
 - Do tests prove the **general invariant**, not just the reported example, with
   negative cases? Run via the repo runners (never raw `node --test`)?
 - Regression fixtures added for the bug class?
+- Does the diff change, skip, unmap or weaken a **locked acceptance test**,
+  helper or fixture? That needs both assessors' amendment, whatever else the
+  round decides ([`planning-contract.md`](../ai-context/planning-contract.md), section 9).
 - If this fixes a **recurring** pattern (a second occurrence of something
   already in [`known-failure-patterns.md`](../ai-context/known-failure-patterns.md)),
   did the fix add a deterministic CI guard

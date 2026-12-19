@@ -25,7 +25,9 @@ reason to proceed on one assessment or none (`claude-core.md`, *Shared
 judgement on a review round*).
 
 The review gate (`scripts/review-gate.mjs`) checks the assessments from
-GitHub's record: it fails a PR while a findings round lacks either one. A push
+GitHub's record: it fails a PR while a findings round lacks either one. (The
+same status also carries the acceptance lock where a consumer enables it:
+`planning-contract.md`, section 9.) A push
 between a findings review and its two assessments is listed by the gate as a
 note, not a failure (David, 2026-11-25), so nothing mechanical stops it: the
 rule above is what does, and a push that lands early anyway is disclosed in

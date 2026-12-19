@@ -57,7 +57,8 @@ the same day at the front of Planning (see
 The last exception — a PR that widens the agent's own guardrails or
 authority — was retired on 2026-09-14; nothing holds Merge as a David-gate
 save the review gate's waiver, when the assessors genuinely cannot run
-(`claude-core.md`, *Shared judgement on a review round*), and that waits
+(`claude-core.md`, *Shared judgement on a review round*; it never opens the
+acceptance lock, `planning-contract.md`, section 9), and that waits
 under `waiting:david` like any 🛑. A push that came before a round's
 assessments holds nothing: the gate notes it.
 **Known interim mismatch:** the Project board's verbatim Status option is
@@ -100,7 +101,9 @@ what the other seven were. The design settled 2026-08-05 and is built as of
 - **A phase PR's oracle section carries a scope line** naming which of the
   parent plan's sections that phase delivers and which it defers, so a
   reviewer is never left guessing whether a missing piece is
-  out-of-scope-for-this-phase or silently dropped.
+  out-of-scope-for-this-phase or silently dropped. Under the acceptance lock
+  it also carries `Acceptance: <feature> increment <k>`
+  (`planning-contract.md`, section 9).
 - **Splitting a feature into phases is proposed to David, never declared
   silently mid-build.** (His stated revisit condition: if the asking step
   becomes friction in practice.)
@@ -137,7 +140,8 @@ next phase, which is work, not a resting state. Once every phase is
 checked off, the parent moves straight to `stage:close-out` and is closed
 out in the same pass (*Closing an issue*, below) — there is no
 separate whole-feature UAT stage to pass through first, since per-phase UAT
-already verified the feature as it shipped.
+already verified the feature as it shipped (under the acceptance lock it holds
+there while any item of the feature is `pending`: *Closing an issue*, below).
 
 **Sub-issues are never double-counted.** `/status-all` already removes
 every issue returned by `get_sub_issues` from its top-level set and
@@ -402,7 +406,10 @@ prefixes:
 
 - **`stage:<slug>`** — where it is in the lifecycle above. Slugs:
   `discovery`, `planning`, `plan-approval`, `coding`, `code-review`,
-  `merge`, `test-run`, `uat`, `close-out`, `done`.
+  `merge`, `test-run`, `uat`, `close-out`, `done`. An acceptance PR
+  (`planning-contract.md`, section 9) moves through `coding` to `merge` like
+  any implementation PR; once it merges the workstream returns to `coding`
+  for the first increment.
 - **`waiting:<who>`** — who is currently holding it: `david`, `claude`,
   `codex`, `replit`, or `ci`. This is deliberately a **field separate from
   `stage`**, not folded into it — a blocking question mid-build leaves
@@ -440,9 +447,9 @@ work it's already doing — not as a separate reminder to go check the board:
 | `plan-review-loop` | `waiting:claude` while the loop runs — a planning exchange is a local process the builder waits on, so there is no `waiting:codex` state; `stage:plan-approval` + `waiting:david` at the approval ask, for a plan the start test sends to David; `stage:coding` + `waiting:claude` directly for a plan that passes it |
 | `bugfix` | Opening the workstream at `stage:coding` directly (no Planning stage), `mode:bugfix` |
 | `prototype` | The workstream from `stage:coding` / `waiting:claude` onward for a feature David has declared prototype phase (its first version's issue is opened at `stage:planning` by `plan-review-loop`, above), `mode:feature`; `waiting:david` when a usable version is delivered and back when his feedback starts a revision, and `waiting:david` only while a paid AI run that stops for him under the paid-run rule — a run whose worst case is $10 or more, or a task past $10, or the month past $100 across every product — waits for his go-ahead, back once he gives or declines it (any other paid run stays agent-held; `uat-doc-format.md`, *Lanes*); the relabel to `stage:planning` / `waiting:david` before `plan-review-loop` starts, at the flip and for a later version David asked a loop for (*Promotion is a real operation*, above) |
-| `pr-watch` | `stage:code-review` onward — round-by-round `waiting` toggling, `waiting:david` only on a product decision the question test makes his or the irreversible list (2026-10-21; 2026-12-18), `stage:test-run`/`waiting:replit` at merge when the PR's Post-merge verification section has real content (`waiting:david` instead only while a step whose paid AI run stops for him under the paid-run rule — a run whose worst case is $10 or more, or a task past $10, or the month past $100 across every product — waits for his go-ahead, `uat-doc-format.md`, *Lanes*; any other paid step stays agent-held; the close-out sequence then drives the checks and moves the label to `stage:uat`/`stage:close-out` once the checks pass); with "none needed" verification, the transition to `stage:uat`/`stage:close-out` still waits for the close-out sync checks (SHA match + clean worktree) to pass — never at the merge click itself, either branch. A workstream reaching `stage:close-out` this way (no UAT owed) goes on to `stage:done` and is closed in the same pass (*Closing an issue*, below). Also the labels on a follow-up issue it files from a review round: `gap` and the workstream's `mode:`, with no `queue:` until `/maintenance` triages it (#98; David, 2026-09-28) |
+| `pr-watch` | `stage:code-review` onward — round-by-round `waiting` toggling, `waiting:david` only on a product decision the question test makes his or the irreversible list (2026-10-21; 2026-12-18), `stage:test-run`/`waiting:replit` at merge when the PR's Post-merge verification section has real content (`waiting:david` instead only while a step whose paid AI run stops for him under the paid-run rule — a run whose worst case is $10 or more, or a task past $10, or the month past $100 across every product — waits for his go-ahead, `uat-doc-format.md`, *Lanes*; any other paid step stays agent-held; the close-out sequence then drives the checks and moves the label to `stage:uat`/`stage:close-out` once the checks pass); with "none needed" verification, the transition to `stage:uat`/`stage:close-out` still waits for the close-out sync checks (SHA match + clean worktree) to pass — never at the merge click itself, either branch. A workstream reaching `stage:close-out` this way (no UAT owed) goes on to `stage:done` and is closed in the same pass (*Closing an issue*, below), unless an acceptance item of the feature is still `pending`. Also the labels on a follow-up issue it files from a review round: `gap` and the workstream's `mode:`, with no `queue:` until `/maintenance` triages it (#98; David, 2026-09-28) |
 | `pr-docs` | No stage transition of its own — confirms `mode:feature` is right on the PR this pairing rides on |
-| `/uat` | The exit from `stage:uat` — the one stage no agent could previously move, since only David could run it. `Accepted` and `Accepted with issues` both reach `stage:close-out` (his acceptance is what converts that run's bugs from blockers into independently-tracked work); a `Blocked` run holds at `stage:uat`. `waiting:claude` either way — the next real action is a fix or a close-out, not something David can click. An accepted run drives close-out through to `stage:done` and closes the issue. Also owns the `Blocked by:` + failed-step record at the moment a run finds a bug, executing `bugfix`'s intake contract earlier, while the context is still in front of it — but **not** the `waiting:` flip, which waits until the run actually stops, since a run David chooses to continue is still David-held |
+| `/uat` | The exit from `stage:uat` — the one stage no agent could previously move, since only David could run it. `Accepted` and `Accepted with issues` both reach `stage:close-out` (his acceptance is what converts that run's bugs from blockers into independently-tracked work); a `Blocked` run holds at `stage:uat`. `waiting:claude` either way — the next real action is a fix or a close-out, not something David can click. An accepted run drives close-out through to `stage:done` and closes the issue (not while an acceptance item is `pending`: *Closing an issue*). Also owns the `Blocked by:` + failed-step record at the moment a run finds a bug, executing `bugfix`'s intake contract earlier, while the context is still in front of it — but **not** the `waiting:` flip, which waits until the run actually stops, since a run David chooses to continue is still David-held |
 | `/document` | An **ad-hoc** harvest (one feature, invoked directly) is a **sub-issue** of the parent workstream (GitHub's native sub-issue relationship), not a status value on the parent — it has its own branch, PR, and review loop, so it needs its own row. The **batched** harvest at `/maintenance` gets no sub-issue: it rides the maintenance docs PR, and its tracking is the harvest-notes comments already on each feature's issue ([`documentation-workflow.md`](documentation-workflow.md)) |
 
 **Phase ownership rides the same trigger points**, with no new maintainer:
@@ -453,8 +460,8 @@ work it's already doing — not as a separate reminder to go check the board:
 | A phase starts (every phase, including the first) | the product implementation skill | Opens that phase's sub-issue with its own full label set, links it under the parent, updates the checklist line from `not yet opened` to the issue number — this is the one place phase-opening lives, so phase 1 and phase 8 work the same way |
 | A phase's PR is under active review (each `waiting:` toggle) | `pr-watch` | Mirrors the same toggle onto the **parent's** `waiting:`, in the same edit — a phased parent's `waiting:` tracks whoever holds the *active* phase at every step, not just at close-out |
 | A phase's PR closes out | `pr-watch` | Ticks that phase's checkbox in the parent, and re-points the parent's `waiting:` at the next phase (`waiting:claude` if the next phase hasn't opened) |
-| The last phase closes out | `pr-watch` | Moves the **parent** straight to `stage:close-out` and closes it out in the same pass (*Closing an issue*) — per-phase UAT already covered verification, so there is no separate whole-feature UAT gate to enter |
-| **A phase that held at `stage:uat` is accepted** | **`/uat`** | The same two rows above, performed by `/uat` instead — tick the phase's checkbox, re-point the parent's `waiting:`, and, if this was the last phase, move the parent to `stage:close-out` and close it out in the same pass. `pr-watch` cannot: it finished when the PR merged, and a UAT acceptance is not a PR event, so nothing wakes it again. Without this the parent keeps a finished phase marked active and `/next` recommends it |
+| The last phase closes out | `pr-watch` | Moves the **parent** straight to `stage:close-out` and closes it out in the same pass (*Closing an issue*) — per-phase UAT already covered verification, so there is no separate whole-feature UAT gate to enter. Under the acceptance lock it holds at close-out, naming the item, while any item of the feature is `pending` (`planning-contract.md`, section 9) |
+| **A phase that held at `stage:uat` is accepted** | **`/uat`** | The same two rows above, performed by `/uat` instead — tick the phase's checkbox, re-point the parent's `waiting:`, and, if this was the last phase, move the parent to `stage:close-out` and close it out in the same pass (held there, naming the item, while any acceptance item is `pending`). `pr-watch` cannot: it finished when the PR merged, and a UAT acceptance is not a PR event, so nothing wakes it again. Without this the parent keeps a finished phase marked active and `/next` recommends it |
 
 A phase sub-issue is a workstream issue like any other — it carries the
 same three label prefixes and its own State of Play block, because a phase
@@ -467,7 +474,9 @@ restatement.
 ## Closing an issue
 
 **Merge is not verification, and it is not the reason an issue stays
-open either.** What keeps a merged workstream open is a UAT still owed —
+open either.** What keeps a merged workstream open is a UAT still owed, an
+item of a feature under the acceptance lock still `pending` (its manifest,
+`.agents/acceptance/<feature>.json`; `planning-contract.md`, section 9) —
 or, for a feature David has declared prototype phase, the phase itself: its
 merges have no close-out, its issue stays at `stage:coding` from its first
 version's approval through every later version (back at `stage:planning`
@@ -486,7 +495,7 @@ and so does a sync PR delivering KITT's payload, which carries no
 says `Refs #N` for the workstream whose UAT run found it and nothing when
 he asked in chat; each carries its `Review class:`
 line instead (`working-modes.md`, *Trivial*; the gate's rule is `claude-core.md`,
-*Shared judgement on a review round*). Where none is owed, nothing remains for anyone to
+*Shared judgement on a review round*). Where none is owed and no acceptance item is `pending`, nothing remains for anyone to
 verify after the close-out sync, so the issue closes then. (David, 2026-09-25. Before this,
 the only step that closed an issue was an accepted `/uat` run. Every
 workstream with no UAT — every docs, devops and Tier A bugfix PR, and in

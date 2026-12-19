@@ -1,6 +1,6 @@
 ---
 name: archive
-description: Answer one question cheaply — "are we done with everything this session needs to do, and should we archive it?" — and, when the answer is yes, show the 📦 READY TO ARCHIVE marker so David can archive it from the app; it never archives the session itself. Runs before every ✅ PLAN DONE line, and when David says /archive, "can we archive this", "are we done here", or "should I close this session". Checks only what dies with the session (unpushed work, a PR this session watches, armed check-ins, running tasks, unpaid close-out, unpersisted learnings, an open ask, a UAT run it owes — its own work's, or one it started and left unfinished, unless a hand-off carried that workstream to a session `/handoff` started), returns one of three verdicts — continue, hand off, archive — and starts /uat when a run is owed. NOT /handoff (which moves context and costs far more) and NOT /next or /status (which rank or report work); this skill reads no workstream but its own.
+description: Answer one question cheaply — "are we done with everything this session needs to do, and should we archive it?" — and, when the answer is yes, show the 📦 READY TO ARCHIVE marker so David can archive it from the app; it never archives the session itself. Runs before every ✅ PLAN DONE line, and when David says /archive, "can we archive this", "are we done here", or "should I close this session". Checks only what dies with the session (unpushed work, a PR this session watches, armed check-ins, running tasks, unpaid close-out, unpersisted learnings, an open ask, a pending acceptance item, a UAT run it owes — its own work's, or one it started and left unfinished, unless a hand-off carried that workstream to a session `/handoff` started), returns one of three verdicts — continue, hand off, archive — and starts /uat when a run is owed. NOT /handoff (which moves context and costs far more) and NOT /next or /status (which rank or report work); this skill reads no workstream but its own.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -54,7 +54,7 @@ means *not yet*.
 
 ## Step 1 — The checklist
 
-Each item is a read or an enumeration, each produces one line. Run all eight;
+Each item is a read or an enumeration, each produces one line. Run all nine;
 do not stop at the first hit, since David wants the whole list once.
 
 1. **Unpushed work.** `git status --porcelain` and, for every local branch with
@@ -119,6 +119,13 @@ do not stop at the first hit, since David wants the whole list once.
    to a cold repository-wide search. Either kind is carried into the `uat`
    skill by name, so its named-run and resume rules apply rather than its
    search.
+9. **An acceptance item still `pending`** in a feature this session built
+   under the acceptance lock (its `.agents/acceptance/<feature>.json` on
+   `main`): the feature is not finished (`planning-contract.md`, section 9),
+   so no plan-done line. It is a hit (*continue*) when the next increment
+   is startable in this session; when that increment waits on a named event,
+   it is not a hit, and an *archive* or *hand off* verdict names the item
+   and that increment.
 
 ## Step 2 — The verdict
 
@@ -136,7 +143,8 @@ every other hit I can clear is cleared, I start the `uat` skill in the same
 turn, which finishes any close-out of mine still short of `stage:uat`
 before the walkthrough's first step (its section 1, item 0). Before a
 plan-done line, the line is not written: the approved work is not finished
-until the run is accepted, and the run's end-of-run hand-back carries it
+until the run is accepted (nor, under the acceptance lock, while any item is
+`pending`: `planning-contract.md`, section 9), and the run's end-of-run hand-back carries it
 (the `uat` skill's `run-record.md`, section 6), after this check runs
 again. **The turn that opens that run ends on a 🛑 banner with a push**
 (`claude-core.md`, interaction rule 6), naming the run and its first step:
