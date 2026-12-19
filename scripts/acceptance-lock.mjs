@@ -388,7 +388,7 @@ const stepErrors = (steps, title) => {
     if (s.title === title) {
       const errs = [];
       const collect = (x) => {
-        if (x.error?.message) errs.push(x.error.message);
+        if (x.error?.message) errs.push(x.error);
         for (const c of x.steps ?? []) collect(c);
       };
       collect(s);
@@ -399,6 +399,16 @@ const stepErrors = (steps, title) => {
   }
   return null;
 };
+
+// Playwright's JSON reporter writes a result's error as the step's message
+// followed by a source snippet, and a step's error as the message alone
+// (measured on @playwright/test 1.59.1; Codex on Overhypeme#2051). So a
+// result error is the step's when its message, colour codes removed, begins
+// with the step error's message, or when the two name the same location.
+const plain = (m) => String(m ?? "").replace(/\u001b\[[0-9;]*m/g, "").trim();
+const sameLocation = (a, b) => Boolean(a && b && a.file === b.file && a.line === b.line && a.column === b.column);
+const fromStep = (err, inStep) =>
+  inStep.some((s) => (plain(s.message) && plain(err.message).startsWith(plain(s.message))) || sameLocation(err.location, s.location));
 
 /**
  * One test's outcome against its manifest state, or the reason it fails.
@@ -417,7 +427,7 @@ export function judgeTest(item, state, test) {
   if (test.expectedStatus !== "failed") return "is pending in the manifest, but the fixture did not mark it expected to fail";
   const inStep = stepErrors(last.steps, `${item} obligation`);
   if (!inStep || !inStep.length) return `failed outside its obligation step (\`${item} obligation\`): ${last.errors?.[0]?.message ?? "no error recorded"}`;
-  const stray = (last.errors ?? []).filter((e) => !inStep.includes(e.message));
+  const stray = (last.errors ?? []).filter((e) => !fromStep(e, inStep));
   if (stray.length) return `failed outside its obligation step: ${stray[0].message}`;
   return null;
 }

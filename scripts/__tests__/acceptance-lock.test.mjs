@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { globToRegExp, parsePlan, parseOracle, parseAcceptanceLine, parseOverlay, cli, lockHash, gitTree } from "../acceptance-lock.mjs";
+import { globToRegExp, parsePlan, parseOracle, parseAcceptanceLine, parseOverlay, cli, lockHash, gitTree, judgeTest } from "../acceptance-lock.mjs";
 
 test("globs match repository paths", () => {
   const re = globToRegExp("artifacts/**");
@@ -76,4 +76,26 @@ test("CLI: `hash` prints the lock of a revision, the same as the gate computes",
   cli(["hash", "--ref", "HEAD"], { root: dir, out: (s) => out.push(s) });
   assert.match(out[0], /^disabled/);
   assert.equal(cli(["nonsense"], { root: dir, out: () => {} }), 2);
+});
+
+// A pending test as @playwright/test 1.59.1's JSON reporter actually writes
+// it (test.fail(), an assertion inside test.step("PI-1 obligation")): the
+// result's error carries the message plus a source snippet, the step's the
+// message alone. Recorded 2026-12-19 for the finding on Overhypeme#2051.
+const REAL_PENDING = JSON.parse(String.raw`{"expectedStatus":"failed","status":"expected","annotations":[{"type":"fail","location":{"file":"/tmp/claude-0/s/669896535012/scratchpad/pw/ob.spec.ts","line":3,"column":8}}],"results":[{"status":"failed","errors":[{"message":"Error: the share button\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n  4 |   await test.step(\"log in\", async () => {});\n  5 |   await test.step(\"PI-1 obligation\", async () => {\n> 6 |     expect(1, \"the share button\").toBe(2);\n    |                                   ^\n  7 |   });\n  8 | });\n  9 |\n    at /tmp/claude-0/s/669896535012/scratchpad/pw/ob.spec.ts:6:35\n    at /tmp/claude-0/s/669896535012/scratchpad/pw/ob.spec.ts:5:3","location":{"file":"/tmp/claude-0/s/669896535012/scratchpad/pw/ob.spec.ts","column":35,"line":6}}],"steps":[{"title":"log in","steps":[]},{"title":"PI-1 obligation","error":{"message":"Error: the share button\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m","location":{"file":"/tmp/claude-0/s/669896535012/scratchpad/pw/ob.spec.ts","column":35,"line":6}},"steps":[]}]}]}`);
+
+test("a real reporter's pending failure is read as inside its obligation step", () => {
+  const res = REAL_PENDING.results[0];
+  assert.notEqual(res.errors[0].message, res.steps.find((s) => s.title === "PI-1 obligation").error.message, "the fixture keeps the reporter's two shapes");
+  assert.equal(judgeTest("PI-1", "pending", REAL_PENDING), null);
+  // A second, unrelated error still fails it.
+  const stray = structuredClone(REAL_PENDING);
+  stray.results[0].errors.push({ message: "TypeError: cannot read properties of undefined", location: { file: "/x/ob.spec.ts", line: 9, column: 1 } });
+  assert.match(judgeTest("PI-1", "pending", stray), /outside its obligation step: TypeError/);
+  // An error in another step, with the obligation step clean, fails it too.
+  const outside = structuredClone(REAL_PENDING);
+  const ob = outside.results[0].steps.find((s) => s.title === "PI-1 obligation");
+  outside.results[0].steps.find((s) => s.title === "log in").error = ob.error;
+  delete ob.error;
+  assert.match(judgeTest("PI-1", "pending", outside), /outside its obligation step/);
 });

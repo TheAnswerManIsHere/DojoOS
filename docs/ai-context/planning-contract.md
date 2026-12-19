@@ -566,7 +566,7 @@ fixes, or Trivial, Documentation, sync and registry PRs.
   merges only with **both assessors' explicit agreement to that exact
   change**, posted by `review-proxy.mjs --acceptance-amendment` (David's Q2,
   2026-12-18, over Claude's recommendation that only he could unlock one;
-  `docs/decisions.md` in KITT). A change to **what an item means** is scope
+  the override and the dissent are recorded in KITT's decisions log). A change to **what an item means** is scope
   and stays his; the assessors refuse it. No review class and no waiver
   opens the lock.
 - **A plan revision is admitted before it is built on.** A revised plan
