@@ -120,7 +120,8 @@ is **state**, not difficulty:
   conclusions, not the presence of a worker. The #89 cut removed that agent, and
   #96 did not rebuild it: what dispatches now is two assessments that advise,
   neither of which decides, so the dispatched thing is a reading rather than a
-  ruling. The reasoning is recorded here so the *watching* half isn't
+  ruling (the one exception is an acceptance amendment, where both agreeing
+  opens a locked test: `planning-contract.md`, section 9). The reasoning is recorded here so the *watching* half isn't
   re-proposed as an obvious optimization meanwhile.
 - **Announce every dispatch, in both directions.** The announce-don't-sneak
   rule was written for expensive escalations; it applies just as much to a

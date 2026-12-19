@@ -39,6 +39,11 @@
  */
 import { readFileSync, appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { inflateRawSync } from "node:zlib";
+import {
+  decideAcceptance, parseOverlay, parseManifest, parseOracle, amendmentVerdict, auditMerge, treeOf,
+  MANIFEST_DIR, OVERLAY_PATH, AUDIT_LABEL,
+} from "./acceptance-lock.mjs";
 
 export const CONTEXT = "Review gate";
 export const WAIVER_LABEL = "review-gate: waived by David";
@@ -189,6 +194,33 @@ export function satisfiedAt(round, assessor, assessments) {
  * state (amendment 1): it only adds notes.
  */
 export function decide(facts) {
+  // The lock first (KITT #370): no waiver and no review class opens it.
+  if (facts.acceptance) {
+    const acc = decideAcceptance(facts.acceptance, { body: facts.body, comments: facts.comments, exempt: exemptClass(facts.body) });
+    const rest = decideReview(facts);
+    if (rest.need) return rest;
+    return combine(acc, rest);
+  }
+  return decideReview(facts);
+}
+
+/**
+ * The lock's verdict and the review gate's, as one status: a failure in
+ * either fails, a lock still waiting for evidence is pending, and a success
+ * names the base lock it was decided against (close-out step 1 compares it
+ * with `main`'s).
+ */
+function combine(acc, rest) {
+  const lines = [...rest.lines, "", "**Acceptance lock**", ...acc.lines];
+  let out;
+  if (acc.state === "failure") out = result("failure", acc.description, lines);
+  else if (rest.state === "failure") out = result("failure", rest.description, lines);
+  else if (acc.state === "pending") out = result("pending", acc.description, lines);
+  else out = result(rest.state, `${rest.description} · lock ${acc.baseLock.slice(0, 7)}`, lines, true);
+  return { ...out, baseLock: acc.baseLock, resultLock: acc.resultLock };
+}
+
+function decideReview(facts) {
   const waived = waiverReason(facts.labels, facts.comments);
   if (waived) return result("success", `waived — ${waived}`, [`Waived by the \`${WAIVER_LABEL}\` label: ${waived}`]);
   const cls = exemptClass(facts.body);
@@ -263,9 +295,14 @@ function decideRounds(facts) {
   return result("failure", `${problems[0]}${more}`, lines);
 }
 
-function result(state, description, lines) {
-  // A commit status description is capped at 140 characters.
-  const d = description.length > 140 ? `${description.slice(0, 139)}…` : description;
+function result(state, description, lines, keepTail = false) {
+  // A commit status description is capped at 140 characters. A success's
+  // trailing base lock is kept whole: close-out reads it.
+  let d = description;
+  if (d.length > 140) {
+    const tail = keepTail ? d.match(/ · lock [0-9a-f]{7}$/)?.[0] ?? "" : "";
+    d = `${d.slice(0, 139 - tail.length)}…${tail}`;
+  }
   return { state, description: d, lines };
 }
 
@@ -282,12 +319,14 @@ export function client({ token, fetchImpl = fetch, api = "https://api.github.com
     "x-github-api-version": "2022-11-28",
     "user-agent": "kitt-review-gate",
   };
-  async function request(method, path, body) {
+  async function request(method, path, body, { accept = null, allow404 = false } = {}) {
+    const h = accept ? { ...headers, accept } : headers;
     const res = await fetchImpl(path.startsWith("http") ? path : `${api}/${path}`, {
       method,
-      headers: body ? { ...headers, "content-type": "application/json" } : headers,
+      headers: body ? { ...h, "content-type": "application/json" } : h,
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (allow404 && res.status === 404) return null;
     if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status}`);
     return res;
   }
@@ -310,7 +349,23 @@ export function client({ token, fetchImpl = fetch, api = "https://api.github.com
       return out;
     },
     async post(path, body) {
-      return (await request("POST", path, body)).json();
+      const res = await request("POST", path, body);
+      // A workflow dispatch answers 204 with no body.
+      return res.status === 204 ? null : res.json();
+    },
+    /** A file's text at a ref, or null when it does not exist (404 only). */
+    async text(path) {
+      const res = await request("GET", path, undefined, { accept: "application/vnd.github.raw+json", allow404: true });
+      return res === null ? null : res.text();
+    },
+    /** A JSON read where 404 means absent. */
+    async maybe(path) {
+      const res = await request("GET", path, undefined, { allow404: true });
+      return res === null ? null : res.json();
+    },
+    /** A binary download (an artifact archive), redirects followed. */
+    async bytes(url) {
+      return Buffer.from(await (await request("GET", url)).arrayBuffer());
     },
   };
 }
@@ -327,10 +382,162 @@ export async function readPushes(gh, headRepo, headRef) {
   };
 }
 
+// ── The Shell's reads (KITT #370) ───────────────────────────────────────────
+
+/**
+ * The entries of a zip archive (an Actions artifact), stored or deflated.
+ * Dependency-free, because the gate installs nothing.
+ */
+export function unzip(buf) {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i -= 1) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("not a zip archive");
+  const count = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  const out = [];
+  for (let n = 0; n < count; n += 1) {
+    if (buf.readUInt32LE(off) !== 0x02014b50) throw new Error("corrupt zip central directory");
+    const method = buf.readUInt16LE(off + 10);
+    const size = buf.readUInt32LE(off + 20);
+    const nameLen = buf.readUInt16LE(off + 28);
+    const extraLen = buf.readUInt16LE(off + 30);
+    const commentLen = buf.readUInt16LE(off + 32);
+    const local = buf.readUInt32LE(off + 42);
+    const name = buf.toString("utf8", off + 46, off + 46 + nameLen);
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const data = buf.subarray(start, start + size);
+    if (method === 0) out.push({ name, data });
+    else if (method === 8) out.push({ name, data: inflateRawSync(data) });
+    else throw new Error(`zip entry ${name} uses compression method ${method}`);
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}
+
+const enc = encodeURIComponent;
+const contentsPath = (repo, p, ref) => `repos/${repo}/contents/${p.split("/").map(enc).join("/")}?ref=${enc(ref)}`;
+
+/**
+ * Loads what the lock reads of several revisions: each one's manifest
+ * listing, every manifest at every revision, and every file any of them
+ * names (plus `seed`), at every revision. Returns one map per source.
+ * `sources` is [{ repo, ref }]; only the paths in `only[i]` are read at
+ * source i when given (a PR head is read only where the PR changed it).
+ */
+export async function loadLockFiles(gh, sources, overlay, { seed = [], only = [] } = {}) {
+  const maps = sources.map(() => ({}));
+  const want = (i, p) => !only[i] || only[i].has(p);
+  const listings = await Promise.all(sources.map(async ({ repo, ref }) => {
+    const dir = await gh.maybe(contentsPath(repo, MANIFEST_DIR.replace(/\/$/, ""), ref));
+    return (Array.isArray(dir) ? dir : []).filter((e) => e.type === "file" && /\.json$/.test(e.name)).map((e) => `${MANIFEST_DIR}${e.name}`);
+  }));
+  const manifests = [...new Set(listings.flat())].sort();
+  const read = async (paths) => {
+    await Promise.all(sources.flatMap(({ repo, ref }, i) =>
+      paths.filter((p) => want(i, p) && !(p in maps[i])).map(async (p) => {
+        maps[i][p] = await gh.text(contentsPath(repo, p, ref));
+      })));
+  };
+  await read(manifests);
+  const named = new Set(seed.filter(Boolean));
+  if (overlay.fixture) named.add(overlay.fixture);
+  for (const m of maps) {
+    for (const [p, text] of Object.entries(m)) {
+      if (text === null || !p.startsWith(MANIFEST_DIR)) continue;
+      const { manifest } = parseManifest(p, text);
+      if (!manifest) continue;
+      for (const it of Object.values(manifest.items ?? {})) for (const x of it?.tests ?? []) if (x?.file) named.add(x.file);
+      for (const h of manifest.helpers ?? []) named.add(h);
+      if (manifest.plan) named.add(manifest.plan);
+    }
+  }
+  await read([...named]);
+  return maps;
+}
+
+/**
+ * The head's acceptance evidence: the newest run of the overlay's evidence
+ * workflow for this exact head, and its results artifact. Pending while that
+ * run is outstanding (a `workflow_run` completion re-runs the gate).
+ */
+export async function readEvidence(gh, repo, head, overlay) {
+  const runs = (await gh.get(`repos/${repo}/actions/runs?head_sha=${head}&event=pull_request&per_page=100`)).workflow_runs ?? [];
+  const mine = runs.filter((r) => r.name === overlay.workflow && r.head_sha === head);
+  if (!mine.length) return { status: "pending" };
+  const run = mine.sort((a, b) => t(b.created_at) - t(a.created_at) || b.id - a.id)[0];
+  if (run.status !== "completed") return { status: "pending", runId: run.id };
+  const ev = { status: "completed", conclusion: run.conclusion, runId: run.id, attempt: run.run_attempt ?? 1, reports: [] };
+  if (run.conclusion !== "success") return ev;
+  const arts = ((await gh.get(`repos/${repo}/actions/runs/${run.id}/artifacts?name=${enc(overlay.artifact)}&per_page=100`)).artifacts ?? [])
+    .filter((a) => a.name === overlay.artifact && !a.expired)
+    .sort((a, b) => t(b.created_at) - t(a.created_at));
+  if (!arts.length) return ev;
+  const entries = unzip(await gh.bytes(arts[0].archive_download_url));
+  ev.reports = entries.filter((e) => /\.json$/.test(e.name)).map((e) => {
+    try {
+      return JSON.parse(e.data.toString("utf8"));
+    } catch {
+      throw new Error(`acceptance artifact entry ${e.name} is not JSON`);
+    }
+  });
+  return ev;
+}
+
+/**
+ * The lock's facts for one PR, or null where the base's overlay does not
+ * enable it. The result tree is the current base with every path the PR
+ * changed (since the merge base) at the head's content: what merging would
+ * produce where nothing conflicts.
+ */
+export async function readAcceptance(gh, repo, pull, baseSha) {
+  const overlay = parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, baseSha)));
+  if (!overlay.enabled) return null;
+  const files = await gh.all(`repos/${repo}/pulls/${pull.number}/files?per_page=100`);
+  if (typeof pull.changed_files === "number" && files.length !== pull.changed_files) {
+    throw new Error(`the PR changes ${pull.changed_files} files but the API listed ${files.length}; the lock cannot see every change`);
+  }
+  const changed = new Set();
+  for (const f of files) {
+    changed.add(f.filename);
+    if (f.previous_filename) changed.add(f.previous_filename);
+  }
+  const headRepo = pull.head.repo?.full_name ?? repo;
+  const oracle = parseOracle(pull.body ?? "");
+  const [base, head] = await loadLockFiles(gh, [{ repo, ref: baseSha }, { repo: headRepo, ref: pull.head.sha }], overlay, {
+    seed: [oracle?.kind === "plan" ? oracle.plan : null],
+    only: [null, changed],
+  });
+  const result = {};
+  for (const p of new Set([...Object.keys(base), ...Object.keys(head)])) {
+    if (changed.has(p)) result[p] = p in head ? head[p] : await gh.text(contentsPath(headRepo, p, pull.head.sha));
+    else result[p] = p in base ? base[p] : await gh.text(contentsPath(repo, p, baseSha));
+  }
+  for (const p of Object.keys(result)) if (!(p in base)) base[p] = await gh.text(contentsPath(repo, p, baseSha));
+  return {
+    overlay,
+    owner: pull.base.repo?.owner?.login ?? repo.split("/")[0],
+    head: pull.head.sha,
+    base: treeOf(base, { complete: false }),
+    result: treeOf(result, { complete: false }),
+    changed: [...changed].sort(),
+    evidence: await readEvidence(gh, repo, pull.head.sha, overlay),
+  };
+}
+
+const baseTip = async (gh, repo, ref) => (await gh.get(`repos/${repo}/git/ref/heads/${ref.split("/").map(enc).join("/")}`)).object.sha;
+
 /**
  * One evaluation of one PR. `pending` is posted on the head first, so a run
  * that fails after it withdraws an earlier success; the result is posted only
- * if the head has not moved meanwhile (the newer push's own run posts).
+ * if the head has not moved meanwhile (the newer push's own run posts). If
+ * the base moved during the evaluation it is repeated against the new base,
+ * at most three times, and otherwise left pending (the push to the base
+ * re-evaluates every open PR when the lock changed).
  * Returns what was posted, for the job summary and the tests.
  */
 export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () => {} }) {
@@ -340,40 +547,129 @@ export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () =
     gh.post(`repos/${repo}/statuses/${head}`, { state, context: CONTEXT, description, target_url: targetUrl });
   await status("pending", "evaluating");
   let out;
-  try {
-    const [comments, reviews, reviewComments] = await Promise.all([
-      gh.all(`repos/${repo}/issues/${pr}/comments?per_page=100`),
-      gh.all(`repos/${repo}/pulls/${pr}/reviews?per_page=100`),
-      gh.all(`repos/${repo}/pulls/${pr}/comments?per_page=100`),
-    ]);
-    const facts = { body: first.body ?? "", labels: (first.labels ?? []).map((l) => l.name), comments, reviews, reviewComments };
-    out = decide(facts);
-    if (out.need === "pushes") {
-      let pushes;
-      try {
-        pushes = await readPushes(gh, first.head.repo?.full_name ?? repo, first.head.ref);
-      } catch (e) {
-        log(`push history: ${e.message}`);
-        pushes = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    let pull = first;
+    let base = null;
+    try {
+      if (attempt > 1) pull = await gh.get(`repos/${repo}/pulls/${pr}`);
+      base = first.base?.ref ? await baseTip(gh, repo, first.base.ref) : null;
+      const [comments, reviews, reviewComments, acceptance] = await Promise.all([
+        gh.all(`repos/${repo}/issues/${pr}/comments?per_page=100`),
+        gh.all(`repos/${repo}/pulls/${pr}/reviews?per_page=100`),
+        gh.all(`repos/${repo}/pulls/${pr}/comments?per_page=100`),
+        base ? readAcceptance(gh, repo, { ...pull, number: pr }, base) : null,
+      ]);
+      const facts = { body: pull.body ?? "", labels: (pull.labels ?? []).map((l) => l.name), comments, reviews, reviewComments, acceptance };
+      out = decide(facts);
+      if (out.need === "pushes") {
+        let pushes;
+        try {
+          pushes = await readPushes(gh, pull.head.repo?.full_name ?? repo, pull.head.ref);
+        } catch (e) {
+          log(`push history: ${e.message}`);
+          pushes = null;
+        }
+        out = decide({ ...facts, pushes });
       }
-      out = decide({ ...facts, pushes });
+    } catch (e) {
+      out = result("error", "evaluation failed; re-run the gate", [`Evaluation failed: ${e.message}`]);
     }
-  } catch (e) {
-    out = result("error", "evaluation failed; re-run the gate", [`Evaluation failed: ${e.message}`]);
+    const now = await gh.get(`repos/${repo}/pulls/${pr}`);
+    if (now.head.sha !== head) {
+      log(`head moved ${short(head)} -> ${short(now.head.sha)}; not posting`);
+      return { posted: null, head, out };
+    }
+    const baseNow = base ? await baseTip(gh, repo, first.base.ref) : null;
+    if (base && baseNow !== base) {
+      log(`base moved ${short(base)} -> ${short(baseNow)} during the evaluation; evaluating again`);
+      continue;
+    }
+    await status(out.state, out.description);
+    return { posted: out.state, head, out };
   }
-  const now = await gh.get(`repos/${repo}/pulls/${pr}`);
-  if (now.head.sha !== head) {
-    log(`head moved ${short(head)} -> ${short(now.head.sha)}; not posting`);
-    return { posted: null, head, out };
+  log("the base kept moving; left pending for the push's re-evaluation");
+  return { posted: "pending", head, out };
+}
+
+/**
+ * On every push to the default branch: if the lock changed, set every open
+ * PR's status pending and re-run the gate for each in its own concurrency
+ * group (a workflow dispatch); then audit the merged commit's changes to its
+ * parent's locked set, opening one issue for a change that is neither a
+ * strengthening move nor agreed by both assessors on its PR (Q4: 1).
+ */
+export async function watchMain({ gh, repo, event, targetUrl = undefined, log = () => {} }) {
+  const branch = event.repository?.default_branch;
+  if (!branch || event.ref !== `refs/heads/${branch}` || !event.after || /^0+$/.test(event.after)) {
+    log("not a push to the default branch; nothing to watch");
+    return { fanned: [], issue: null };
   }
-  await status(out.state, out.description);
-  return { posted: out.state, head, out };
+  const sha = event.after;
+  const commit = await gh.get(`repos/${repo}/commits/${sha}`);
+  const parent = commit.parents?.[0]?.sha;
+  const overlay = parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, sha)));
+  if (!overlay.enabled || !parent) {
+    log(overlay.enabled ? "no parent commit; nothing to audit" : "the acceptance lock is not enabled here");
+    return { fanned: [], issue: null };
+  }
+  const [p, c] = await loadLockFiles(gh, [{ repo, ref: parent }, { repo, ref: sha }], overlay);
+  const audit = auditMerge(treeOf(p, { complete: false }), treeOf(c, { complete: false }), overlay);
+  const fanned = [];
+  if (audit.lockBefore !== audit.lockAfter) {
+    const open = await gh.all(`repos/${repo}/pulls?state=open&base=${enc(branch)}&per_page=100`);
+    // Pending first, for every PR, before any re-evaluation: a success
+    // decided against the old lock stops standing at once.
+    for (const pr of open) {
+      await gh.post(`repos/${repo}/statuses/${pr.head.sha}`, { state: "pending", context: CONTEXT, description: `lock changed on ${branch} (${short(audit.lockAfter)}); re-evaluating`, target_url: targetUrl });
+    }
+    for (const pr of open) {
+      await gh.post(`repos/${repo}/actions/workflows/review-gate.yml/dispatches`, { ref: branch, inputs: { pr: String(pr.number) } });
+      fanned.push(pr.number);
+    }
+    log(`lock ${short(audit.lockBefore)} -> ${short(audit.lockAfter)}: re-evaluating ${fanned.length} open PR(s)`);
+  }
+  if (!audit.needs.length) return { fanned, issue: null, audit };
+  const prs = (await gh.get(`repos/${repo}/commits/${sha}/pulls`)) ?? [];
+  const merged = prs.find((x) => x.merge_commit_sha === sha) ?? prs.find((x) => x.merged_at) ?? null;
+  let verdict = { ok: false, missing: ["no pull request carries this commit"], lines: [] };
+  if (merged) {
+    const comments = await gh.all(`repos/${repo}/issues/${merged.number}/comments?per_page=100`);
+    verdict = amendmentVerdict(comments, { owner: event.repository.owner?.login ?? repo.split("/")[0], head: merged.head.sha, diffHash: audit.diffHash });
+  }
+  if (verdict.ok) {
+    log("locked changes merged with both assessors' agreement");
+    return { fanned, issue: null, audit };
+  }
+  const title = `Acceptance lock: unauthorised change in ${short(sha)}${merged ? ` (PR #${merged.number})` : ""}`;
+  const existing = await gh.all(`repos/${repo}/issues?state=all&labels=${enc(AUDIT_LABEL)}&per_page=100`);
+  if (existing.some((i) => String(i.title).includes(short(sha)))) {
+    log("the audit issue for this commit already exists");
+    return { fanned, issue: null, audit };
+  }
+  try {
+    await gh.post(`repos/${repo}/labels`, { name: AUDIT_LABEL, color: "b60205", description: "A merged change to a locked acceptance test lacked both assessors' agreement" });
+  } catch {
+    // Already exists (422); the issue's own POST fails loudly on anything else.
+  }
+  const body = [
+    `Commit ${sha}${merged ? `, merged by PR #${merged.number}` : ""}, changed locked acceptance files without both assessors' agreement on that PR.`,
+    "",
+    ...audit.needs.map((n) => `- \`${n.path}\`: ${n.why.join("; ")}`),
+    "",
+    `Locked diff \`${audit.diffHash}\`; ${verdict.missing.join(", ")}.`,
+    "",
+    "The fix goes through the normal path: a revert, or an amendment both assessors agree to (`review-proxy.mjs --acceptance-amendment`).",
+  ].join("\n");
+  const issue = await gh.post(`repos/${repo}/issues`, { title, body, labels: [AUDIT_LABEL] });
+  log(`opened ${title}`);
+  return { fanned, issue, audit };
 }
 
 /** The PR number this event concerns, or null when it concerns none. */
 export function prNumber(eventName, event) {
   if (event.pull_request?.number) return event.pull_request.number;
   if (eventName === "issue_comment") return event.issue?.pull_request ? event.issue.number : null;
+  if (eventName === "workflow_run") return event.workflow_run?.pull_requests?.[0]?.number ?? null;
   if (eventName === "workflow_dispatch") {
     const n = Number(event.inputs?.pr);
     return Number.isInteger(n) && n > 0 ? n : null;
@@ -383,24 +679,31 @@ export function prNumber(eventName, event) {
 
 async function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const repo = process.env.GITHUB_REPOSITORY;
+  const gh = client({ token: process.env.GITHUB_TOKEN });
+  const targetUrl = `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+  const summarise = (text) => {
+    console.log(text);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+  };
+  if (process.env.GITHUB_EVENT_NAME === "push") {
+    const w = await watchMain({ gh, repo, event, targetUrl, log: console.log });
+    summarise([`## Review gate — push to \`${short(event.after ?? "")}\``, "", `Re-evaluating: ${w.fanned.length ? w.fanned.map((n) => `#${n}`).join(", ") : "none"}.`, w.issue ? `Opened issue #${w.issue.number}.` : "No audit issue."].join("\n"));
+    return;
+  }
   const pr = prNumber(process.env.GITHUB_EVENT_NAME, event);
   if (!pr) {
     console.log("Not a pull request event; nothing to evaluate.");
     return;
   }
-  const repo = process.env.GITHUB_REPOSITORY;
-  const gh = client({ token: process.env.GITHUB_TOKEN });
-  const targetUrl = `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`;
   const r = await evaluate({ gh, repo, pr, targetUrl, log: console.log });
-  const summary = [
+  summarise([
     `## Review gate — PR #${pr} at \`${short(r.head)}\``,
     "",
     r.posted ? `**${r.posted}** — ${r.out.description}` : `Not posted: the head moved during evaluation.`,
     "",
     ...r.out.lines,
-  ].join("\n");
-  console.log(summary);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+  ].join("\n"));
   if (r.posted === "error") process.exitCode = 1;
 }
 

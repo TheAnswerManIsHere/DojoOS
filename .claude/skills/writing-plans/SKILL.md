@@ -15,7 +15,11 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 > ([`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26)).
 > The header, task structure and TDD steps below are for a production-phase
 > plan and do not apply to that short plan; `.agents/PLANS.md` says what it
-> contains and which Preflight check it runs.
+> contains and which Preflight check it runs. Under the acceptance lock a
+> production-phase plan also numbers its items and assigns each an increment,
+> and its tasks start with the acceptance PR; `.agents/PLANS.md` and
+> [`planning-contract.md`](../../../docs/ai-context/planning-contract.md),
+> section 9, govern over the template below.
 > The *Execution Handoff* at the end asks which execution approach to use;
 > here that is my own reversible choice, never asked, and chosen from the
 > plan's task shape rather than from the menu's fixed "(recommended)" label:

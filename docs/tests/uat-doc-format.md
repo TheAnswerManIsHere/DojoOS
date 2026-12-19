@@ -428,7 +428,9 @@ scaled machine lanes and the owner's feedback are its verification —
 [`working-modes.md`](../ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26),
 *What prototype phase keeps of verification*), in the PR body before the
 PR opens, with the checks for its machine-lane steps written in that same
-PR; a Tier B bugfix with product-visible behaviour writes one the same way
+PR — under the acceptance lock, a step a locked acceptance test already
+proves cites that test rather than writing another
+([`planning-contract.md`](../ai-context/planning-contract.md), section 9); a Tier B bugfix with product-visible behaviour writes one the same way
 (`bugfix`, step 3). The workstream issue's State of Play names the PR as
 carrying the UAT, which is where `/uat` reads the script from once the
 `stage:uat` label says a run is owed — the label discovers the run, the

@@ -17,7 +17,9 @@ where "everything" is every session working in **this** repository, never
 the other repositories in the fleet.
 
 The lifecycle: Discovery → Planning → 🛑 Plan approval → Coding → Code
-review → Merge → Test run → 🛑 UAT → Close-out — or, for a feature David has declared
+review → Merge → Test run → 🛑 UAT → Close-out (under the acceptance lock an
+acceptance PR passes Coding to Merge first, and Close-out holds while an
+item is `pending`: `planning-contract.md`, section 9) — or, for a feature David has declared
 prototype phase, Discovery → Planning → 🛑 Plan approval for its first
 version, then Coding → 🛑 his feedback → Coding, with no code review and no
 UAT
@@ -171,7 +173,8 @@ closed plan-review PR is superseded evidence, not the current state).
 several open matches turn up, the most-recently-updated one is the single
 pick. Only fall back to a closed PR if it's the *sole* match — and then
 check `merged_at` before looking at stage at all: a non-null `merged_at`
-means it's the genuine implementation history (a `[PLAN REVIEW]` PR is
+means it's the genuine implementation history — or, under the acceptance
+lock, the acceptance PR before any increment, said as such (a `[PLAN REVIEW]` PR is
 never merged, per `plan-review-loop`'s own contract), so a sole *merged*
 match is accepted regardless of the issue's stage, including at
 `stage:test-run`/`stage:uat`/`stage:close-out`. A sole match with a
@@ -199,8 +202,13 @@ report it from the issue's labels — never as unlinked or stalled for having
 no PR ([`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26)).
 
 **Once the implementation PR merges, both matches are closed.** Tell them
-apart by `merged_at` (non-null only for the real implementation PR): among
-multiple closed matches prefer the one with a non-null `merged_at`. Most
+apart by `merged_at` (non-null only for a PR that merged: the implementation
+PR, or, under the lock, the acceptance PR below): among
+multiple closed matches prefer the one with a non-null `merged_at`. Under the
+acceptance lock an acceptance PR also merges under the same marker, before
+any increment (`planning-contract.md`, section 9): it is the workstream's
+PR only until an implementation PR, one carrying an `Acceptance:` line, has
+merged. Most
 recently merged/updated among ties, same as the open case.
 
 **Recency isn't proof of "no PR" for a workstream at a long-lived gate.**
@@ -392,7 +400,9 @@ David-gate value (`waiting:david`):
   review gate's waiver, when the assessors genuinely cannot run
   (`claude-core.md`, *Shared judgement on a review round*): say "the review
   gate is failing because Astra or Fable could not run; only your waiver
-  releases it". A push that came before a round's assessments is never this
+  releases it". A gate failing on the acceptance lock is not this gate: no
+  waiver opens the lock (`planning-contract.md`, section 9), so it is never
+  put to him as one. A push that came before a round's assessments is never this
   gate: the review gate only notes it. The structural examples:
   "scope agreed in outline, waiting on your go-ahead before the plan is
   drafted" / "plan v3's summary delivered in chat, waiting on your approval because <the start-test line that failed>" /

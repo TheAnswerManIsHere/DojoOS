@@ -124,7 +124,9 @@ Then, in one edit:
 - **On an accepted verdict, drive close-out to done rather than parking
   there.** An accepted UAT is the last David-gate; what remains of close-out
   is mine (the harvest-notes comment for a production-phase product feature — a prototype-phase one posts none, per [`working-modes.md`](../../../docs/ai-context/working-modes.md#the-prototype-phase-per-feature-david-2026-09-26) — any outstanding
-  item the State of Play lists). Do what remains, and when nothing is left,
+  item the State of Play lists, and, under the acceptance lock, any item of
+  the feature still `pending`: `planning-contract.md`, section 9). Do what
+  remains, and when nothing is left,
   set `stage:done` and close the issue as completed, with a comment naming
   the PR(s) — the shared rule is
   [`workstream-tracking.md`](../../../docs/ai-context/workstream-tracking.md#closing-an-issue)'s
@@ -136,7 +138,8 @@ Then, in one edit:
   parent's Phases checklist, re-point the parent's `waiting:`, and if this
   was the last phase, move the parent to `stage:close-out` and close it out
   in the same pass under the same shared rule (its own State of Play items,
-  `stage:done`, closed naming the phase PRs, or held with a named item). `pr-watch`
+  `stage:done`, closed naming the phase PRs, or held with a named item — a
+  `pending` acceptance item is one). `pr-watch`
   normally owns those edits at the moment a phase reaches `stage:close-out`,
   but it finished when the PR merged and nothing wakes it again — so if I
   skip them, nothing performs them and `/next` keeps treating a finished
