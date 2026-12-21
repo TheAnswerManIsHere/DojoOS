@@ -38,7 +38,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { claudeAlias, modelTier, validate, assertSchemaSupported, repoSlug } from "./machinery.mjs";
+import { subagentModel, validate, assertSchemaSupported, repoSlug } from "./machinery.mjs";
 
 export const REVIEWS_DIR = ".agents/reviews";
 export const ROLE = "fable-build-report";
@@ -122,17 +122,11 @@ export function prepareAnswerPath(root, unit) {
  * pin by `scripts/check-agent-models.mjs`.
  */
 export function dispatchModel(io = undefined) {
-  const entry = modelTier("strongestClaude", io);
-  const id = typeof entry === "string" ? entry : entry?.id;
-  const effort = typeof entry === "object" ? (entry?.effort ?? null) : null;
-  const alias = claudeAlias(id);
-  if (!alias) {
-    throw new Error(
-      `.agents/machinery.json's models.strongestClaude.id is ${JSON.stringify(id)}, which is not a Claude model, ` +
-        `so it cannot be dispatched as a subagent. The Agent tool takes one of fable, opus, sonnet, haiku.`,
-    );
-  }
-  return { id, agentModel: alias, effort, effortRoute: "definition" };
+  // The role's tier is AGENT_TIERS' to say, not this file's: since KITT #375
+  // two Claude roles run on different tiers, and a hard-coded
+  // `strongestClaude` here is how the other one would inherit the wrong one.
+  const { id, agentModel, effort, effortRoute } = subagentModel(ROLE, io);
+  return { id, agentModel, effort, effortRoute };
 }
 
 /**

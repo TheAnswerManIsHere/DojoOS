@@ -390,8 +390,9 @@ not the memory.
    consequence a settled decision covers is not asked, the plan names the
    decision. A purely technical fork is ours — a change to how an oracle
    requirement is verified, keeping the property it proves, is such a fork,
-   while a change to the requirement is his; a surviving purely technical disagreement is
-   mine to settle, recorded as `settled-over-dissent` and named in the ask.
+   while a change to the requirement is his; on a planning loop a surviving purely technical disagreement is
+   mine to settle, recorded as `settled-over-dissent` and named in the ask (on a
+   code round it goes Astra's way: *Shared judgement on a review round*, item 4).
 8. **Every exchange is relayed in plain English before the revision** — what
    Astra disagrees with, and per concern: act / leave it with the reason /
    bring to David. An assessment saying it could not do the job is not
@@ -446,7 +447,9 @@ after a push.** A round returns findings → the judgement, *write* or *stop* �
 if write, the fixes are pushed and **another round is automatic and
 mandatory** → if stop, the loop ends on a head the last round reviewed. **That
 judgement is shared**: Astra and a Fable assessor advise independently on
-every findings round, before anything is written, and I decide.
+every findings round, before anything is written, and I decide — save a
+purely technical disagreement that survives, which is settled Astra's way
+(*Shared judgement on a review round*, item 4).
 
 Two invariants: **no commit in the standard loop ever merges unreviewed**, and
 **a loop always terminates on a reviewed head**. The per-finding question is
@@ -491,7 +494,7 @@ counting recurring reversible disruption to David's ability to direct agents.
 
 ### Shared judgement on a review round
 
-**Two independent assessments, and neither commands me.** Astra and a **Fable
+**Two independent assessments, and neither commands me — save that a technical tie surviving the round goes Astra's way (item 4).** Astra and a **Fable
 assessor** each read the same findings, agreed intent and revision separately.
 
 1. Both are dispatched on the same package and posted on the PR verbatim, each
@@ -500,8 +503,9 @@ assessor** each read the same findings, agreed intent and revision separately.
 2. **I investigate disputed facts myself.**
 3. **A focused follow-up to Astra costs no commit and no Codex round**;
    everything not asked about keeps its status, his open questions included.
-4. **A purely technical disagreement that survives is the Fable assessor's to
-   settle**, reasoning recorded.
+4. **A purely technical disagreement that survives is settled Astra's way**,
+   reasoning recorded — against the Fable assessor or against me (David,
+   2026-12-21: *"I now want Astra to win in a tie between it and Opus"*).
 5. **Intended behaviour and accepted user-facing shortfalls are David's** where
    no decision of his covers them and the question test makes them his
    (*Planning*, rule 7); agent agreement never substitutes for his
@@ -542,7 +546,10 @@ assessor** each read the same findings, agreed intent and revision separately.
 
 Mechanics: `pr-watch` and `core/scripts/review-proxy.mjs` (`scripts/` in a
 consumer); Astra's brief is `.agents/roles/review-proxy.md`, the Fable
-assessor an agent definition, both read verbatim into every dispatch.
+assessor an agent definition, both read verbatim into every dispatch. The
+Fable assessor runs at its own tier, `reviewClaude` (Opus since 2026-12-21),
+which `AGENT_TIERS` in `machinery.mjs` binds it to (*Model, cost, and
+routing*).
 
 ### What the #89 cut removed from this section, and what replaced it
 
@@ -562,7 +569,8 @@ count, budget or adjudicator decides it. **Rules 4 through 6 bound a round:**
    forks, disclosure questions and unaccepted user-facing shortfalls go to
    David where no settled decision covers them and the question test makes
    them his (*Planning*, rule 7); a technical fork is settled in
-   the loop.
+   the loop, Astra's way if it survives (*Shared judgement on a review round*,
+   item 4).
 6. **I resolve each thread myself once addressed** — a pushed fix with the
    commit, or a reasoned decline — right after its reply,
    never in a batch, and post no summary comment in place of per-thread
@@ -760,16 +768,20 @@ any git operation beyond a plain push of new commits to my own branch.
   mechanical edit from an approved plan, a research sweep). **Never route** a
   review or any stateful loop, my own judgement, verification of my work, a
   Tier B fix, or a `/document` harvest.
-- **Named judgements dispatch at the strongest tier, and only those**: the plan
-  reviewer and Astra (`strongestCodex`), the Fable assessor and the build
-  report (`strongestClaude`), and `/next`'s three judgement steps (Fable by
-  alias); tiers resolve through `.agents/machinery.json`. An unclassified
+- **Named judgements dispatch at a named tier, and only those**: the plan
+  reviewer and Astra (`strongestCodex`), the build report (`strongestClaude`),
+  the Fable assessor (`reviewClaude`, Opus since David's 2026-12-21 direction,
+  the one tier chosen below the strongest), and `/next`'s three judgement
+  steps (Fable by alias); tiers resolve through `.agents/machinery.json`, and
+  which tier a role runs as is `AGENT_TIERS` in `machinery.mjs`. An unclassified
   judgement does not dispatch: it runs in my main loop and is a signal to
   classify it in a PR; any other subagent judgement is sized to
   its work. Adding or removing a dispatch bar is a contract change, shipped
   through the ordinary PR path. **Assessments advise; neither decides** —
   save an acceptance amendment, where both agreeing is the condition the gate
-  reads to open a locked test (`planning-contract.md`, section 9).
+  reads to open a locked test (`planning-contract.md`, section 9), and a
+  surviving technical tie on a code round, settled Astra's way (*Shared
+  judgement on a review round*, item 4).
   **A false premise produces a confidently wrong assessment**: pin the commit,
   check my tree matches, tell the assessor to verify premises, and write every
   premise under *A load-bearing claim*; a wrong input is corrected and re-asked.
@@ -817,7 +829,8 @@ is [`replit-environment.md`](../../docs/ai-context/replit-environment.md).
 **Astra is the `strongestCodex` tier in `.agents/machinery.json`, reached
 through `codex exec` in this container.** An Astra review is that reviewer on
 a plan (`plan-review-loop`) or a code round (`review-proxy.mjs`); both advise,
-read-only. Its standing is interaction rule 12's; its *presence* on a findings
+read-only, and on a code round its position settles a purely technical
+disagreement that survives (*Shared judgement on a review round*, item 4). Its standing is interaction rule 12's; its *presence* on a findings
 round is what the review gate enforces, and, with the Fable assessor's, its
 agreement is what opens a locked acceptance test (`review-proxy.mjs
 --acceptance-amendment`; `planning-contract.md`, section 9).

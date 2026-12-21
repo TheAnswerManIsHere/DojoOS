@@ -10,6 +10,10 @@
     "strongestCodex": {
       "id": "gpt-6.3-astra",
       "effort": "xhigh"
+    },
+    "reviewClaude": {
+      "id": "claude-opus-5-5",
+      "effort": "high"
     }
   },
   "_reviewer": "The GitHub login of the code reviewer whose rounds a dispatched role reads. Supplied rather than inferred: a role told to find \"the reviewer's comments\" with no login has only the comments it is classifying as evidence, and any participant can post one carrying the same marker line (Codex, KITT #109 round 5). Seeded with the Codex connector's login as of 2026-09-16; change it if this repository's reviewer is a different account.",

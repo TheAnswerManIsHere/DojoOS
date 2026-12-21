@@ -758,8 +758,9 @@ paste it, never shown it.
   discussion, and if the disagreement survives both, by **whoever holds that
   loop's tie-break**, with the reasoning recorded. The holder differs and is
   the only thing that does: the party holding the plan on a **planning** loop
-  ([`planning-contract.md`](./planning-contract.md)), the Fable assessor on a
-  **code** round (`claude-core.md`'s *Shared judgement on a review round*).
+  ([`planning-contract.md`](./planning-contract.md)), Astra on a **code**
+  round (`claude-core.md`'s *Shared judgement on a review round*; the Fable
+  assessor until David moved it on 2026-12-21).
   A purely technical choice a corrective commit would undo proceeds on the
   recommendation and is reported, wherever it arises — a bugfix's regression test never among them (*A reversible choice proceeds on the recommendation*, above).
   What still reaches David on either is intended behaviour, scope, a knowingly
@@ -772,7 +773,7 @@ paste it, never shown it.
   to fix the planning half, it went on to say the code review loop "has no
   technical tie-break" — contradicting `claude-core.md`, *Shared judgement on a review round*, item 4,
   `working-modes.md`'s *Who judges* and the reviewer's own brief, all of which
-  give a surviving purely technical disagreement to the Fable assessor, and the
+  gave a surviving purely technical disagreement to the Fable assessor (Astra since 2026-12-21), and the
   first of those was already on `main`. A fix that introduces the very
   contradiction it was closing is worth naming rather than quietly correcting:
   the sweep checked the siblings against the fixer's memory of the rule instead

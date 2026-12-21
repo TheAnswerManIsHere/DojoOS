@@ -1237,12 +1237,15 @@ record and its shortfall rule, is in git history at this heading.
 
 **Who judges.** On a **code** loop (#96, David 2026-09-17) **Astra and a Fable
 assessor advise independently and the builder decides from both**, investigating
-disputed facts itself; a purely technical disagreement that survives is the
-Fable assessor's to settle, and intended behaviour or an accepted user-facing
+disputed facts itself; a purely technical disagreement that survives is
+settled Astra's way (`claude-core.md`, *Shared judgement on a review round*,
+item 4; the Fable assessor's to settle until David moved it on
+2026-12-21: *"I now want Astra to win in a tie between it and Opus"*), and
+intended behaviour or an accepted user-facing
 shortfall is David's where no settled decision already covers it and the
 question test makes it his
 (`agent-working-rules.md`, *Which question is his*). Neither assessment binds, and neither substitutes for his
-answer — save an acceptance amendment, where both assessors agreeing to the
+answer — save the surviving technical tie just named, and an acceptance amendment, where both assessors agreeing to the
 exact change is what opens a locked test, and no tie-break can stand in for
 either (`planning-contract.md`, section 9).
 
@@ -1475,8 +1478,8 @@ post-round judgement* below, carried the same "product or design fork" wording
 until 2026-09-20 and is now narrowed the same way. This parenthesis used to
 call it "correct as written", which is how the defect survived a round that
 was looking straight at it — vouching for a sentence is not reading it. **It is not that the code loop lacks a technical tie-break** — *Who
-judges* above gives a surviving purely technical disagreement to the Fable
-assessor there, and `claude-core.md` (*Shared judgement on a review round*, rule
+judges* above gives a surviving purely technical disagreement to Astra there
+(to the Fable assessor until 2026-12-21), and `claude-core.md` (*Shared judgement on a review round*, rule
 4) says so on `main`. This parenthesis
 claimed the opposite for one round, which is this very paragraph's warning
 happening to the paragraph itself: added at #124 round 7 to stop an escalation
@@ -1514,8 +1517,7 @@ disclosure question is his; so is the review gate's waiver, for when the
 assessors cannot run (the Claude core's *Shared judgement on a review
 round*); a scope addition is taken as *next* and reported,
 and a split is proposed in the plan (David, 2026-10-21). **A purely technical design fork is not among them** — it is
-settled in the loop, with the Fable assessor holding the tie-break on a code
-round. This list read "a product or design fork" until 2026-09-20, which a
+settled in the loop, with Astra holding the tie-break on a code round. This list read "a product or design fork" until 2026-09-20, which a
 technical fork also satisfies: the same defect, and the same sentence, that
 the paragraph fifty lines above had already diagnosed and fixed in the
 planning list.

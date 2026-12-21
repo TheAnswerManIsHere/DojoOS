@@ -131,7 +131,7 @@ others, below — usually the largest diff this skill reviews.
 
 **Review tasks**: choose the model with the same judgment, scaled to the
 diff's size, complexity, and risk (David, 2026-10-04: these are not among the
-core's named strongest-tier judgements). A small mechanical diff does not need
+core's named judgements). A small mechanical diff does not need
 the most capable model; a subtle concurrency change does.
 
 **Always specify the model explicitly when dispatching a subagent.** An

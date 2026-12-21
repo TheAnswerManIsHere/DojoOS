@@ -30,22 +30,24 @@ findings, before anything is written for them.
    3. **Dispatch both, on the same package.** Astra through the script; the
       Fable assessor as the **`fable-review-assessor`** subagent, given the
       package `--prompt-only` emits with `--source fable`, and **dispatched
-      with `model: dispatchModel().agentModel`** the way the build report
-      (the `buildreport` skill) is.
+      with `model: subagentModel("fable-review-assessor").agentModel`**
+      (`machinery.mjs`), which resolves the role's own tier, `reviewClaude` —
+      not the build report's `dispatchModel()`, which resolves
+      `strongestClaude` (KITT #375).
 
       **Pass the argument even though the definition now declares the tier.**
       `fable-review-assessor` carries `model:` and `effort:` in its frontmatter,
-      held equal to `strongestClaude` by `scripts/check-agent-models.mjs` — but
+      held equal to `reviewClaude` by `scripts/check-agent-models.mjs` — but
       an argument outranks frontmatter, an edited definition can be served
       stale, and a consumer's own pin reaches the dispatch only this way. The
       two together are the belt and the braces; `model-routing` has the measured
       resolution order and why neither alone is enough. What is at stake if both
-      are missed: on an ordinary Opus session the second assessment is Opus
-      wearing the Fable label while holding the tie-break, and the post does not
-      say so. **One brief serves both** — it says "the other assessor"
+      are missed: the second assessment runs as whatever the session is, at
+      the session's effort, and the post does not say so — Opus by choice is
+      one thing, a model nobody chose is another. **One brief serves both** — it says "the other assessor"
       throughout — and the only difference between the two packages is the
       identity block the script adds, which names who each reader is and which
-      of them holds the tie-break. A brief that named a role would be wrong for
+      of them holds the tie-break (Astra, on a code round: item 4). A brief that named a role would be wrong for
       exactly one of them, silently. **Neither sees the other's answer** — that
       is what makes the readings independent rather than merely separate, so do
       not pass one into the other.
@@ -108,12 +110,20 @@ findings, before anything is written for them.
       header says `requested`, because only Astra is handed a full id and an
       effort per call.
 
-      **Which of the two causes a model disagreement has is decided by the
-      answer's family, not by judgement.** Same family as the pin — the alias
+      **On a Fable pin, which of the two causes a model disagreement has is
+      decided by the answer's family, not by judgement; on the assessor's
+      Opus pin it is not, as below.** Same family as the pin — the alias
       resolves to a different version — is a drift between the pin and the
-      alias, which is David's one-line edit. A **different** family rules that
-      out entirely: `fable` cannot resolve to an Opus model, so the platform
-      served something else, which `model-routing` records as a content refusal.
+      alias, which is David's one-line edit, on a Fable pin; on an Opus pin
+      it may equally be a refusal fallback, and the FYI names both. A **different** family rules that
+      out entirely: the alias cannot resolve outside its own family, so the
+      platform served something else. **What that something is depends on the
+      pin's family.** The one recorded cause, a content refusal, falls back
+      *to Opus* (`model-routing`), so on a Fable pin a different-family answer
+      reads as that refusal. On the assessor's Opus pin (`reviewClaude`, since
+      2026-12-21) a refusal fallback lands in the same family and cannot be
+      told from drift by family alone, and a different-family answer has no
+      recorded cause: the FYI says so in those words rather than naming one.
       The FYI follows that line rather than second-guessing it. And `definition …` never
       means "what ran": definitions are cached, so the file on disk may not be
       the one that answered, and the assessor's own line is the only
@@ -166,8 +176,9 @@ findings, before anything is written for them.
       their origin, never paraphrased into my own assertion, and my inference
       from them labelled as mine. There is no separate evidence input.
 
-      A purely technical disagreement that survives is the Fable assessor's to
-      settle, with its reasoning recorded. **Intended behaviour and any accepted
+      A purely technical disagreement that survives is settled Astra's way,
+      with its reasoning recorded (`claude-core.md`, *Shared judgement on a
+      review round*, item 4). **Intended behaviour and any accepted
       user-facing shortfall go to David** as a 🛑 with a push notification —
       where no settled decision already covers them and the question test makes
       them his (`agent-working-rules.md`, *Which question is his*; one it calls

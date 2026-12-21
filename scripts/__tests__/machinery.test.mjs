@@ -24,6 +24,10 @@ import {
   frontmatterValue,
   agentFrontmatter,
   claudeAlias,
+  AGENT_TIERS,
+  agentTier,
+  subagentModel,
+  MODEL_TIERS,
   __resetRepoSlugCache,
 } from "../machinery.mjs";
 
@@ -225,9 +229,36 @@ test("this repository's own configuration resolves", () => {
   // the contract rather than a fixture.
   __resetRepoSlugCache();
   assert.match(repoSlug(), /^[^/\s]+\/[^/\s]+$/);
-  for (const tier of ["strongestClaude", "strongestCodex"]) {
+  for (const tier of MODEL_TIERS) {
     assert.ok(modelTier(tier).id.includes("-"), `${tier} resolves to a full id`);
   }
+  __resetRepoSlugCache();
+});
+
+test("each Claude role is bound to its own tier, and an unbound role is refused rather than defaulted", () => {
+  // KITT #375 (David, 2026-12-21): the code-review assessor runs on Opus, the
+  // build report stays on Fable. Two roles, two tiers, one map.
+  assert.equal(agentTier("fable-review-assessor"), "reviewClaude");
+  assert.equal(agentTier("fable-build-report"), "strongestClaude");
+  for (const tier of Object.values(AGENT_TIERS)) assert.ok(MODEL_TIERS.includes(tier), `${tier} is a known tier`);
+  assert.throws(() => agentTier("fable-something-new"), /no model tier is declared/);
+  assert.throws(() => agentTier("toString"), /no model tier is declared/, "a prototype key is not a binding");
+
+  const io = fakeIo(
+    JSON.stringify({
+      repo: "Owner/Repo",
+      models: { strongestClaude: { id: "claude-fable-5-1", effort: "medium" }, reviewClaude: { id: "claude-opus-5-5", effort: "high" } },
+    }),
+  );
+  __resetRepoSlugCache();
+  assert.deepEqual(subagentModel("fable-review-assessor", io), {
+    role: "fable-review-assessor", tier: "reviewClaude", id: "claude-opus-5-5", agentModel: "opus", effort: "high", effortRoute: "definition",
+  });
+  __resetRepoSlugCache();
+  assert.equal(subagentModel("fable-build-report", io).agentModel, "fable");
+  __resetRepoSlugCache();
+  const notClaude = fakeIo(JSON.stringify({ repo: "Owner/Repo", models: { reviewClaude: { id: "gpt-6-astra", effort: "high" } } }));
+  assert.throws(() => subagentModel("fable-review-assessor", notClaude), /not a Claude model/);
   __resetRepoSlugCache();
 });
 

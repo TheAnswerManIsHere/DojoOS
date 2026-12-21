@@ -200,12 +200,16 @@ test("each assessor is told who it is, who the other is, and which of them settl
   const astra = identityBlock("astra");
   assert.match(astra, /\*\*You are Astra\*\*/);
   assert.match(astra, /\*\*The other assessor is the Fable assessor\*\*/);
-  assert.match(astra, /\*\*The tie-break is the Fable assessor's\*\*, not yours/);
+  // Astra holds the tie-break since 2026-12-21 (David: "I now want Astra to
+  // win in a tie between it and Opus", KITT #375), so each side is told so.
+  assert.match(astra, /\*\*The tie-break is yours\*\*/);
+  assert.match(astra, /between you and the Fable assessor, or between you and Claude/);
 
   const fable = identityBlock("fable");
   assert.match(fable, /\*\*You are the Fable assessor\*\*/);
   assert.match(fable, /\*\*The other assessor is Astra\*\*/);
-  assert.match(fable, /\*\*The tie-break is yours\*\*/);
+  assert.match(fable, /\*\*The tie-break is Astra's\*\*, not yours/);
+  assert.doesNotMatch(fable, /tie-break is yours/);
 
   for (const block of [astra, fable]) {
     assert.match(block, /Neither of you sees the other's assessment/);
@@ -876,8 +880,11 @@ const pinIo = (root) => ({
     JSON.stringify({
       repo: "Owner/Name",
       models: {
-        strongestClaude: { id: "claude-fable-5-1", effort: "xhigh" },
+        // The build report's tier, deliberately a different model from the
+        // assessor's: a render that read it would print the wrong one.
+        strongestClaude: { id: "claude-fable-9-9", effort: "max" },
         strongestCodex: { id: "gpt-6-astra", effort: "xhigh" },
+        reviewClaude: { id: "claude-fable-5-1", effort: "xhigh" },
       },
     }),
 });
@@ -981,6 +988,19 @@ test("--render resolves each assessor against its own tier", () => {
   assert.doesNotMatch(out, /claude-fable/);
 });
 
+test("--render resolves the Fable assessor against reviewClaude, never the build report's strongestClaude", () => {
+  // KITT #375: the two Claude roles run on different tiers. The fixture pins
+  // strongestClaude to a model nothing should print, so reading it shows.
+  const root = tmpRoot();
+  fs.writeFileSync(prepareAssessmentPath(root, PR, 4, { source: "fable" }), "body");
+  const { out } = renderOut(["--render", "--source", "fable", "--pr", String(PR), "--round", "4", "--commit", COMMIT, "--findings-file", findingsFile(root)], {
+    root,
+    io: pinIo(root),
+  });
+  assert.match(out, /expected `claude-fable-5-1`/);
+  assert.doesNotMatch(out, /claude-fable-9-9/);
+});
+
 test("--render and --prompt-only are different jobs, and asking for both is refused", () => {
   const root = tmpRoot();
   let logged = "";
@@ -1042,7 +1062,7 @@ test("a consumer whose pin disagrees with the definition sees BOTH, each labelle
     read: () =>
       JSON.stringify({
         repo: "Owner/Name",
-        models: { strongestClaude: { id: "claude-fable-5-1", effort: "low" }, strongestCodex: { id: "gpt-6-astra", effort: "xhigh" } },
+        models: { strongestClaude: { id: "claude-fable-9-9", effort: "max" }, strongestCodex: { id: "gpt-6-astra", effort: "xhigh" }, reviewClaude: { id: "claude-fable-5-1", effort: "low" } },
       }),
   };
   const { out } = renderOut(["--render", "--source", "fable", "--pr", String(PR), "--round", "1", "--commit", COMMIT, "--findings-file", findingsFile(root)], { root, io });
@@ -1155,7 +1175,7 @@ test("a pin behind the alias is legible as that, not as a substitution", () => {
     read: () =>
       JSON.stringify({
         repo: "Owner/Name",
-        models: { strongestClaude: { id: "claude-fable-5-0", effort: "xhigh" }, strongestCodex: { id: "gpt-6-astra", effort: "xhigh" } },
+        models: { strongestClaude: { id: "claude-fable-9-9", effort: "max" }, strongestCodex: { id: "gpt-6-astra", effort: "xhigh" }, reviewClaude: { id: "claude-fable-5-0", effort: "xhigh" } },
       }),
   };
   const { out } = renderOut(

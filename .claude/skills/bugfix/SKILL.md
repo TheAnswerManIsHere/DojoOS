@@ -331,7 +331,9 @@ what the fix touches (a statement of what is downstream — not a rubric
 selector, and not a round budget), the **write-gate
 rule — every round that returns findings gets two independent assessments
 before anything is written for it, and any commit that does get written gets a
-mandatory review round; the shared judgement advises rather than binds**
+mandatory review round; the shared judgement advises rather than binds**, save a surviving
+technical tie, which goes Astra's way (`claude-core.md`, *Shared judgement on a
+review round*, item 4)
 (no continue/stop call, criticality gate, count trend, oscillation
 diagnosis, per-finding adjudicator or critical-only decline quota applies), the
 fix / accept-and-document / escalate triage stated per finding, the

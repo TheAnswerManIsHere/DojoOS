@@ -174,7 +174,9 @@ export function machineryConfig(io = nodeIo()) {
  * version (David, 2026-09-11). Every role definition and every reviewer pin
  * names a tier; this is the one place a tier becomes an id, so a new model
  * release is a one-value edit rather than a sweep through definitions,
- * scripts and documents.
+ * scripts and documents. `reviewClaude` is the one tier named for a USE
+ * rather than for strength: the Claude model the code-review assessor runs
+ * as, which since 2026-12-21 is not the strongest one (`AGENT_TIERS` below).
  *
  * A FULL ID, NEVER AN ALIAS, and the refusal is the same one the role
  * definitions used to carry: a dispatch stamps the id it asked for against
@@ -187,7 +189,57 @@ export function machineryConfig(io = nodeIo()) {
  * picks, which is precisely the "probably ran on 5.1" this check exists to
  * replace with an observation.
  */
-export const MODEL_TIERS = ["strongestClaude", "strongestCodex"];
+export const MODEL_TIERS = ["strongestClaude", "strongestCodex", "reviewClaude"];
+
+/**
+ * Which tier each dispatched Claude role runs as -- the one statement of it.
+ *
+ * TWO ROLES USED TO SHARE ONE TIER, AND THAT STOPPED BEING TRUE (David,
+ * 2026-12-21, KITT #375): "We should swap Fable for Opus on the code review
+ * rounds ... Fable uses 2x tokens but I don't think gives us enough lift to
+ * justify it." The build report keeps `strongestClaude`; the code-review
+ * assessor runs as `reviewClaude`. A tier is still the one place a model
+ * becomes an id -- this map only says which tier a role is bound to, so the
+ * dispatch, the render header and `scripts/check-agent-models.mjs` all read
+ * the binding from here instead of each assuming `strongestClaude`.
+ *
+ * A ROLE ABSENT FROM THIS MAP HAS NO TIER, and `agentTier` refuses rather than
+ * defaulting: a default is how a role ends up on a model nobody chose.
+ */
+export const AGENT_TIERS = Object.freeze({
+  "fable-review-assessor": "reviewClaude",
+  "fable-build-report": "strongestClaude",
+});
+
+export function agentTier(role) {
+  const tier = Object.hasOwn(AGENT_TIERS, role) ? AGENT_TIERS[role] : null;
+  if (!tier) {
+    throw new Error(
+      `no model tier is declared for the role ${JSON.stringify(role)}. Bind it in AGENT_TIERS ` +
+        `(core/scripts/machinery.mjs) to one of ${MODEL_TIERS.join(", ")}.`,
+    );
+  }
+  return tier;
+}
+
+/**
+ * What a Claude subagent ROLE is dispatched with: the full id its self-report
+ * is compared against, and the alias the Agent tool takes. Effort's only route
+ * is the role definition's frontmatter, held equal to the pin by
+ * `scripts/check-agent-models.mjs`.
+ */
+export function subagentModel(role, io = undefined) {
+  const tier = agentTier(role);
+  const { id, effort } = modelTier(tier, io);
+  const alias = claudeAlias(id);
+  if (!alias) {
+    throw new Error(
+      `${MACHINERY_CONFIG_FILE}'s models.${tier}.id is ${JSON.stringify(id)}, which is not a Claude model, ` +
+        `so the role ${role} cannot be dispatched as a subagent. The Agent tool takes one of fable, opus, sonnet, haiku.`,
+    );
+  }
+  return { role, tier, id, agentModel: alias, effort, effortRoute: "definition" };
+}
 
 const FULL_MODEL_ID = /^[a-z][a-z0-9.]*(-[a-z0-9.]+)+$/;
 
@@ -197,13 +249,15 @@ export function modelTier(tier, io = nodeIo()) {
     throw new Error(
       `${MACHINERY_CONFIG_FILE} declares no "models" block, so the tier "${tier}" cannot be resolved to a ` +
         `model id. Add it: {"models": {"strongestClaude": {"id": "<full model id>", "effort": "<level>"}, ` +
-        `"strongestCodex": {"id": "<full model id>", "effort": "<level>"}}}.`,
+        `"strongestCodex": {"id": "<full model id>", "effort": "<level>"}, ` +
+        `"reviewClaude": {"id": "<full model id>", "effort": "<level>"}}}.`,
     );
   }
   const entry = models[tier];
   if (!entry || typeof entry !== "object") {
     throw new Error(
-      `${MACHINERY_CONFIG_FILE}'s "models" block declares no "${tier}". Known tiers: ${MODEL_TIERS.join(", ")}.`,
+      `${MACHINERY_CONFIG_FILE}'s "models" block declares no "${tier}". Known tiers: ${MODEL_TIERS.join(", ")}. ` +
+        `Add it as {"id": "<full model id>", "effort": "<level>"}; machinery.template.json carries KITT's current value.`,
     );
   }
   const id = typeof entry.id === "string" ? entry.id.trim() : "";
