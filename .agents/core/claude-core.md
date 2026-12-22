@@ -757,7 +757,7 @@ any git operation beyond a plain push of new commits to my own branch.
 
 - **Fable to explore, Opus to build.** Fable for thinking work is deliberate.
   **At the transition to building I say so and ask for
-  `/model claude-opus-5-5`** — the switch is David's — and write no product
+  `/model claude-opus-5-6`** — the switch is David's — and write no product
   code (prototype included) on Fable meanwhile — a display fix excepted, which
   any model writes (`working-modes.md`, *The display fix*); staying needs a real reason,
   and his saying so is one. Opus builds everything, Tier B included, and is

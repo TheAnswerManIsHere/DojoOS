@@ -22,14 +22,20 @@ published!"*).
 Read 2026-11-01 from
 <https://platform.claude.com/docs/en/about-claude/pricing> (the `.md` form of
 the page); the Claude Fable 5.2 row was added from the same page on
-2026-11-10, at its release. Standard tier; USD per million tokens. Rows quoted as the page
-printed them, whitespace collapsed and the cache-read column's footnote
+2026-11-10, at its release, and the Claude Opus 5.6 row on 2026-12-22, at its
+release. The Opus 5.5 row stays so a run logged before that pin moved can still
+be priced; the two models' rates are the same. Standard tier; USD per million
+tokens. Rows quoted as the page printed them (the Opus 5.6 row is the
+exception: by 2026-12-22 the page had reordered its columns and moved the
+cache-read price to a table of its own, so its figures are set in the older
+rows' layout), whitespace collapsed and the cache-read column's footnote
 markers dropped (the footnotes state the multiplier the figure already
 applies):
 
 ```
 | Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok | $40 / MTok |
 | Claude Fable 5.1 | $10 / MTok | $12.50 / MTok | $20 / MTok | $0.25 / MTok | $50 / MTok |
+| Claude Opus 5.6 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok | $20 / MTok |
 | Claude Opus 5.5 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok | $20 / MTok |
 | Claude Sonnet 5.5 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok | $10 / MTok |
 | Claude Haiku 5.5 (for prompts up to 100,000 tokens) | $0.10 / MTok | $0.125 / MTok | $0.20 / MTok | $0.01 / MTok | $0.50 / MTok |
@@ -43,6 +49,7 @@ write, cache read, output.
 |---|---|---|---|---|---|
 | Claude Fable 5.2 (`claude-fable-5-2`) | $8 | $10 | $16 | $0.20 | $40 |
 | Claude Fable 5.1 (`claude-fable-5-1`) | $10 | $12.50 | $20 | $0.25 | $50 |
+| Claude Opus 5.6 (`claude-opus-5-6`) | $4 | $5 | $8 | $0.20 | $20 |
 | Claude Opus 5.5 (`claude-opus-5-5`) | $4 | $5 | $8 | $0.20 | $20 |
 | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2 | $2.50 | $4 | $0.10 | $10 |
 | Claude Haiku 5.5 (`claude-haiku-5-5`), prompt ≤ 100K | $0.10 | $0.125 | $0.20 | $0.01 | $0.50 |
@@ -177,7 +184,7 @@ assumption the line rests on, not a reading).
 | Role | Model | Proxy rate per million tokens |
 |---|---|---|
 | Main loop on Fable, build report | Claude Fable 5.2 | $12 |
-| Main loop on Opus, a build session, Fable assessor (Opus since 2026-12-21) | Claude Opus 5.5 | $6 |
+| Main loop on Opus, a build session, Fable assessor (Opus since 2026-12-21) | Claude Opus 5.6 | $6 |
 | Sonnet subagents (sweep readers, investigations) | Claude Sonnet 5.5 | $3 |
 | Haiku subagents, dispatch reported at 100,000 tokens or fewer | Claude Haiku 5.5 | $0.15 |
 | Haiku subagents, dispatch reported above 100,000 tokens | Claude Haiku 5.5 | $0.75 |
