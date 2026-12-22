@@ -20,8 +20,10 @@ rule is working-modes.md, *The prototype phase, per feature*.
 
 Budget cadence, receipt shapes, snapshot recipes, round-count recovery and
 adjudicator dispatch are gone, with the scripts they drove; none is rebuilt.
-The two assessments are step 3; neither of them binds, and what happens next
-is the action step 6 states. Every PR opens non-draft with its `## UAT`
+The two assessments are step 3; neither of them binds, save that a purely
+technical disagreement surviving the round is settled Astra's way
+(`claude-core.md`, *Shared judgement on a review round*, item 4), and what
+happens next is the action step 6 states. Every PR opens non-draft with its `## UAT`
 section in the body (`uat-doc-format.md`). The class-level sweep
 (`claude-core.md`, review rule 5 and *Shared judgement* item 6) is enacted
 here, in step 5. A
@@ -341,7 +343,8 @@ round starting or returning, the close-out bar met, the merge.**
 
 `claude-core.md` states each review-loop rule and points here; these are
 the passages it no longer carries, verbatim from `git show 76f3c99:core/.agents/core/claude-core.md`
-(section names in *italics* are that file's). Where this text and the
+(section names in *italics* are that file's) save where a later rule change
+was carried into them, as item 4 of *Shared judgement* was on 2026-12-21. Where this text and the
 core disagree, the core wins (and, for the exempt classes, `working-modes.md`,
 which the core defers to).
 
@@ -442,9 +445,10 @@ rulesets.
    disputed recommendation, Fable's reasoning, the new evidence and the exact
    question. Everything not asked about keeps its status, including questions
    waiting on David.
-4. **A purely technical disagreement that survives is the Fable assessor's to
-   settle**, reasoning recorded. Unanimity is not required and Astra does
-   not have to agree.
+4. **A purely technical disagreement that survives is settled Astra's way**,
+   reasoning recorded — against the Fable assessor or against me (David,
+   2026-12-21). Unanimity is not required and the Fable assessor does not
+   have to agree.
 5. **Intended behaviour and accepted user-facing shortfalls are David's** —
    including his own use of the software factory — where no decision he has
    made covers them and the question test makes them his (*Planning*,

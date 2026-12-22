@@ -9,8 +9,9 @@
  * whether acting on it is worthwhile. I compare the two, check disputed facts
  * in the repository, ask Astra a focused follow-up when a real question of
  * reasoning remains, and implement what is agreed. A purely technical
- * disagreement that survives that is settled by the Fable assessor, with its
- * reasoning recorded. Intended behaviour and accepted user-facing shortfalls
+ * disagreement that survives that is settled Astra's way, with its reasoning
+ * recorded (the Fable assessor's tie-break until David moved it to Astra on
+ * 2026-12-21, KITT #375, the day the assessor itself moved to Opus). Intended behaviour and accepted user-facing shortfalls
  * are David's where no settled decision already covers them (the identity
  * block below cites the home).
  *
@@ -40,7 +41,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { modelTier, signInStatus, spawnSyncDefault, SIGN_IN_INSTRUCTIONS, runCodex, usageLine, findRepoRoot, agentFrontmatter, claudeAlias } from "./machinery.mjs";
+import { modelTier, agentTier, signInStatus, spawnSyncDefault, SIGN_IN_INSTRUCTIONS, runCodex, usageLine, findRepoRoot, agentFrontmatter, claudeAlias } from "./machinery.mjs";
 import { REVIEWS_DIR, ensureReviewsIgnored } from "./build-report.mjs";
 import { localLockedDiff } from "./acceptance-lock.mjs";
 
@@ -318,8 +319,8 @@ export const identityBlock = (source) => {
     "- **Neither of you sees the other's assessment before writing your own.** That is the point: two",
     "  independent readings, not a second opinion formed by reading the first.",
     astra
-      ? "- **The tie-break is the Fable assessor's**, not yours: once Claude has investigated the facts and you have had a focused follow-up where one was warranted, a purely technical disagreement that still remains is settled there. You are not obliged to agree with how it is settled."
-      : "- **The tie-break is yours**, once Claude has investigated the facts and Astra has had a focused follow-up where one was warranted. Choose, and record why in a short paragraph. Astra is not obliged to agree.",
+      ? "- **The tie-break is yours**: once Claude has investigated the facts and you have had a focused follow-up where one was warranted, a purely technical disagreement that still remains -- between you and the Fable assessor, or between you and Claude -- is settled your way. Say plainly which way you settle it, and why, in a short paragraph. The Fable assessor is not obliged to agree."
+      : "- **The tie-break is Astra's**, not yours: once Claude has investigated the facts and Astra has had a focused follow-up where one was warranted, a purely technical disagreement that still remains is settled Astra's way. Argue your position fully all the same -- an independent reading is the point of you -- and you are not obliged to agree with how it is settled.",
     "- **Neither of you can settle anything reserved for David**: what the software should do, and whether a",
     "  shortfall he or a user would feel is acceptable -- where no decision he has already made covers it; a",
     "  consequence a settled decision reaches is settled with it, and the reply names the decision",
@@ -1143,10 +1144,11 @@ export function main(
     try {
       const read = readAssessment(root, flags.pr, flags.round, { source, followUp });
       failed = Boolean(read.failed);
-      // EACH ASSESSOR AGAINST ITS OWN TIER. Astra is `strongestCodex` and the
-      // Fable assessor is `strongestClaude`; rendering one against the other's
-      // pin would put a confident wrong model in the header.
-      const pin = modelTier(source === "astra" ? "strongestCodex" : "strongestClaude", io);
+      // EACH ASSESSOR AGAINST ITS OWN TIER. Astra is `strongestCodex`; the
+      // Fable assessor's is whatever `AGENT_TIERS` binds its role to
+      // (`reviewClaude` since KITT #375), never assumed here. Rendering one
+      // against another's pin would put a confident wrong model in the header.
+      const pin = modelTier(source === "astra" ? "strongestCodex" : agentTier(ASSESSOR_AGENT), io);
       // AND EACH AGAINST ITS OWN ROUTE FOR EFFORT. Astra is handed its effort
       // per call, so the pin IS the request. A Claude subagent is handed none,
       // so the value that applies is the role definition's -- read from

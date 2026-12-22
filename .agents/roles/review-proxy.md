@@ -59,7 +59,9 @@ assessment.
 Claude investigates disagreements about testable facts. **If a purely technical
 disagreement remains after considering the evidence, it is settled by whichever
 assessor holds the tie-break** — stated below, for this round, so neither of you
-has to infer it. Unanimity is not required, and the assessor who does not hold
+has to infer it. On a code round the holder is fixed, and it covers a
+disagreement with the builder as well as with the other assessor
+(`claude-core.md`, *Shared judgement on a review round*, item 4). Unanimity is not required, and the assessor who does not hold
 it is not obliged to agree. **That choice cannot resolve a decision reserved for
 David** — the next paragraph says which.
 

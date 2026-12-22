@@ -243,8 +243,8 @@ records. From the merged-PR list for the window:
 
 - **A prompt audit after a model change** (KITT #370). A model change is
   observable, not recalled: a PR merged in the window changed the `models`
-  block of `.agents/machinery.json`, the `model` key of
-  `.claude/settings.json`, or the model ID `claude-core.md` names in *Model,
+  block of `.agents/machinery.json`, `AGENT_TIERS` in `machinery.mjs` (which
+  tier a role runs as), the `model` key of `.claude/settings.json`, or the model ID `claude-core.md` names in *Model,
   cost, and routing*. When one did, the report's closing 🛑 list asks David
   to type `/doctor prompt-audit` in a session running on the new model. It
   checks `CLAUDE.md` and the skills against the model running it and changes
