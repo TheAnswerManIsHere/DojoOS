@@ -2,7 +2,7 @@
 name: fable-review-assessor
 description: "The second independent assessment of a code-review round (KITT #96). Reads the same brief, findings, intent and revision the other assessor reads, forms its own judgment without seeing theirs, and writes it as Markdown. Advises rather than commands; runs on Opus since 2026-12-21 under its old name, and never settles a decision reserved for David -- a purely technical disagreement that survives is settled Astra's way."
 tools: Read, Grep, Glob, Bash, Write
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 
