@@ -206,19 +206,24 @@ new session loads context for work it isn't doing.
 them with `ToolSearch` if they are deferred), once per destination, with:
 
 - `prompt` — the prompt below, exactly as written;
-- `source_url` — the destination repository's clone URL, so the new session
-  starts with it checked out (for work in another repository, that
-  repository, which is why item 3's attach step opens with its own
-  condition: the session checks its checkout and skips it);
+- `source_url` — `https://github.com/` and the destination repository's
+  `full_name` exactly as `list_repos` prints it, capitals included, so the
+  new session starts with it checked out (for work in another repository,
+  that repository, which is why item 3's attach step opens with its own
+  condition: the session checks its checkout and skips it). **Never the
+  lowercase spelling** a session's own setup notes and `add_repo`'s clone
+  address use: a session started from it opens in `/home/user`, one level
+  above the checkout, so the repository's skills, settings (its denied
+  actions included) and hooks (David's phone alert included) never load.
+  Measured 2026-12-23 with Overhype.me: lowercase opened in `/home/user`
+  without them; the exact spelling, otherwise the same call, opened in the
+  checkout with them (one run each). The mechanism is inferred: the folder
+  is named with the capitals;
 - `source_revision` — the branch the new session should start on, `main`
-  unless the work continues on a pushed branch, never left out: a session
-  given `source_url` alone opens in `/home/user`, one level above the
-  checkout, so the repository's `CLAUDE.md`, skills, settings and
-  SessionStart hook never load (2026-12-05: a `/handoff` child created
-  without it reported `"cwd":"/home/user"` and only built-in skills; a probe
-  and a second child created with `source_revision: "main"` opened in the
-  checkout with the repository's skills loaded — one test each way, the
-  mechanism inferred, not documented);
+  unless the work continues on a pushed branch, never left out: without it
+  the session starts in the checkout but on no branch (one run, 2026-12-23,
+  exact spelling). Until then this entry blamed its absence for the
+  `/home/user` start, from one test each way on 2026-12-05;
 - `title` — what the destination work is, in the `retitle` skill's form.
 
 Everything else is left to inherit. The tool's own schema, as read
