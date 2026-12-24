@@ -153,7 +153,8 @@ Prefer, in order:
 4. Migration and backfill safety.
 5. Security, validation, permissions, and auditability.
 6. Admin UX clarity.
-7. Tests and regression protection.
+7. Tests and regression protection: each one seen to fail, and worth keeping
+   ([`test-worth.md`](../../docs/engineering/test-worth.md)).
 8. Simplicity and scope control.
 9. Observability and debuggability.
 

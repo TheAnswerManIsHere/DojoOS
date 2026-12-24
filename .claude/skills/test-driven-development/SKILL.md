@@ -12,6 +12,12 @@ description: Use when implementing any feature or bugfix, before writing impleme
 > write, edit or skip; TDD here covers the tests the increment adds around
 > them ([`planning-contract.md`](../../../docs/ai-context/planning-contract.md), section 9).
 >
+> **Local note (KITT #380).** Which tests are worth having is
+> [`test-worth.md`](../../../docs/engineering/test-worth.md)'s to say: one check per
+> behaviour that matters, the cheapest that shows it, seen to fail. Read the
+> closing checklist's "every new function/method has a test" and "edge cases and
+> errors covered" as every behaviour that matters.
+>
 > **Local note (KITT #168).** The "ask your human partner" exception
 > below for a throwaway prototype is already answered for a feature David has
 > declared prototype phase: the declaration removes tests as a bar — the

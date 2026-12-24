@@ -18,7 +18,10 @@
 # `main`: when the locked set changed there, every open PR's status goes
 # pending and each is re-evaluated by a workflow dispatch, in its own group;
 # and the merged commit is audited for an unauthorised change to its
-# parent's locked set (Q4: 1), which opens an issue. An evidence workflow
+# parent's locked set (Q4: 1), which opens an issue. And where the overlay
+# declares `Lock drift: disjoint`, Build's completion on `main` itself is
+# judged against that commit's lock, and an unmet one opens an issue
+# (docs/plans/PLAN_LOCK_DRIFT.md in KITT). An evidence workflow
 # named other than Build is added to `workflows:` here, in KITT.
 #
 # pull_request_target, NOT pull_request: it runs the workflow file from the
@@ -69,7 +72,7 @@ jobs:
     # the same name would also be required, and an assessment comment or a manual
     # re-run cannot replace a red one (KITT #294 round 1).
     name: Evaluate assessments
-    if: github.event_name != 'push' && (github.event_name != 'issue_comment' || github.event.issue.pull_request)
+    if: github.event_name != 'push' && github.event.workflow_run.event != 'push' && (github.event_name != 'issue_comment' || github.event.issue.pull_request)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -124,6 +127,41 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - name: Watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          script=core/scripts/review-gate.mjs
+          [ -f "$script" ] || script=scripts/review-gate.mjs
+          node "$script"
+
+  reconcile-main:
+    # Also not "Review gate". Runs only when Build completes for a push to `main`.
+    name: Reconcile main with the lock
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == github.event.repository.default_branch
+    # One at a time, none dropped: each reads the one shared issue and then
+    # writes it. The default queue keeps a single waiting job and discards the
+    # rest, which would lose a verdict.
+    concurrency:
+      group: review-gate-reconcile-main
+      queue: max
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      # The run, its results artifact, and a reused pull request's.
+      actions: read
+      # The one issue this job opens, updates and closes, and its label.
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Reconcile
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |

@@ -618,7 +618,9 @@ merge unasked, save the one before a plan-done line.
    A guarded string goes in defanged. **A plan that failed the disclosure
    check gets a sanitized oracle** that keeps each requirement's meaning, says
    it is sanitized, and names the private path. The canonical
-   check covers the whole body before the PR opens. Under the acceptance
+   check covers the whole body before the PR opens. A PR that adds or removes
+   tests says what each was seen to fail on, or which question it failed
+   ([`test-worth.md`](../../docs/engineering/test-worth.md)). Under the acceptance
    lock an implementation PR also carries `Acceptance: <feature> increment
    <k>` on a line of its own (`planning-contract.md`, section 9).
 4. **`Oracle source:`** on one line: the plan's filename and full sha256 digest

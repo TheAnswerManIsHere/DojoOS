@@ -226,7 +226,9 @@ never a manual step
 ([`uat-doc-format.md`](../docs/tests/uat-doc-format.md#lanes-where-each-step-is-verified-david-2026-10-07)).
 Tests must prove the **general invariant**, not only
 the reported example, with negative cases — named as invariants, never as a
-list of assertions. Name the runner commands (see `docs/tests/TESTING.md`).
+list of assertions. Each is the cheapest test that shows the behaviour, and is
+seen to fail before it merges ([`test-worth.md`](../docs/engineering/test-worth.md)).
+Name the runner commands (see `docs/tests/TESTING.md`).
 
 ## Implementation Steps
 Break into small, ordered steps — the smallest coherent change that satisfies the
