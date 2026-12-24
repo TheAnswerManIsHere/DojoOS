@@ -569,6 +569,17 @@ fixes, or Trivial, Documentation, sync and registry PRs.
   the override and the dissent are recorded in KITT's decisions log). A change to **what an item means** is scope
   and stays his; the assessors refuse it. No review class and no waiver
   opens the lock.
+- **Three refusals over one requirement make it David's question** (David,
+  2026-12-24, his Q7: 1). When a change to locked tests has been refused on
+  three heads, by either assessor, and each refusal comes back to the same
+  requirement, no fourth version is pushed. The builder asks him, as a 🛑,
+  whether that requirement is worth keeping there: what it protects, what
+  else already protects it, what the three versions cost, and a
+  recommendation. What counts is the requirement the refusals rest on, not
+  the fault each one found: three different holes in one promise are three
+  refusals over that promise. His answer goes into the oracle, quoted,
+  before the next version, and the count starts again. It
+  bounds no review loop, and a refusal over anything else does not count.
 - **A plan revision is admitted before it is built on.** A revised plan
   David approves gets a revised acceptance PR that maps and tests what
   changed. Until it merges, a PR citing the new digest fails.

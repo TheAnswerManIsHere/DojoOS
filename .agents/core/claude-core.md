@@ -540,7 +540,9 @@ assessor** each read the same findings, agreed intent and revision separately.
 - **Where the overlay enables it, the same status carries the acceptance
   lock** (`planning-contract.md`, section 9): a change to a locked acceptance
   test fails it without both assessors' agreement to that exact change, and
-  neither the waiver nor an exempt class opens the lock.
+  neither the waiver nor an exempt class opens the lock. **Three refusals
+  over one requirement stop the work**: whether it is worth keeping there is
+  a 🛑 for David before a fourth version (same section).
 - **The dispatch refuses unless the tree is at the reviewed commit and
   clean.** No clock stops a loop; flip conditions **name an observable**.
 
