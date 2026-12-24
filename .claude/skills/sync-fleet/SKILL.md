@@ -92,7 +92,7 @@ is `kitt-sync/<sha7>` **in the consumer repository itself** (not a fork) and
 it was opened by the account this session pushes as. A PR that has the title
 without both is not touched: it is named in the hand-back as an impostor, and
 the run opens its own. Before merging (Step 6), the PR's diff must be only
-what the sync wrote plus Step 5's index lines; anything else stops that
+what the sync wrote plus Step 5's two hand edits; anything else stops that
 repository's merge and is reported.
 
 ## Step 4 — the declarations check (`docs/consuming-repos.md`, step 6)
@@ -134,10 +134,13 @@ Read every `NOTE` the sync prints: a hook entry, or a `permissions.deny` or
 `docs/consuming-repos.md`, step 4). A missing settings entry it names is
 merged by hand from the template in **a separate PR under its own class**,
 since a settings or permissions change is not a sync; the `NOTE` goes in the
-sync PR body so it is not lost. The one hand edit the sync PR itself carries
-is the index line in `.agents/memory/MEMORY.md` for each fleet memory note
-the delta delivers (`docs/consuming-repos.md`, *Required consumer
-documents*).
+sync PR body so it is not lost. The sync PR itself carries two hand edits
+and no others: the index line in `.agents/memory/MEMORY.md` for each fleet
+memory note the delta delivers (`docs/consuming-repos.md`, *Required consumer
+documents*); and, in a consumer that has `docs/doc-coverage/coverage.json`,
+an entry of kind `kitt` for each new document the delta delivers. Its Build
+fails without the entry, and the entry cannot land before the document
+(Overhype.me PR #2227, 2026-12-24).
 
 Commit, push, and open (or update) the PR:
 
