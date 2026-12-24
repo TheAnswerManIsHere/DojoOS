@@ -579,7 +579,8 @@ The required `Review gate` status enforces all of this from the default
 branch (`scripts/review-gate.mjs`, using `scripts/acceptance-lock.mjs`). It
 reads the evidence from the head's Build results artifact, never from text
 the PR prints. Evidence must name the lock it tested, so when the lock
-changes on `main`, an open PR merges `main` in and runs Build again. A
+changes on `main`, an open PR merges `main` in and runs Build again, unless
+the repository declares *Lock drift* (below) and the change is unrelated. A
 locked-test change that still lands without both agreements is found by the
 after-merge audit, which opens an issue labelled
 `acceptance-lock: unauthorised change`. Like the review gate, the lock
@@ -599,6 +600,7 @@ lock off:
 - Evidence workflow: `Build`
 - Evidence artifact: `acceptance-results`
 - Execution paths: `.github/workflows/**`, `artifacts/app/e2e/lanes.json`
+- Lock drift: disjoint
 ```
 
 `Execution paths` is optional: the paths that decide how the acceptance tests
@@ -607,6 +609,36 @@ non-exempt PR touching one owes complete, current evidence and nothing of
 delivery, so CI maintenance cannot quietly stop running a locked test.
 Declare it only once the evidence workflow runs the acceptance job for such
 PRs. Otherwise their status waits for evidence that never comes.
+
+**`Lock drift: disjoint` is optional, and off when absent** (David, KITT's
+2026-12-23 decision; the plan is KITT's `PLAN_LOCK_DRIFT.md`). It lets an
+unrelated new or changed locked test first run against the combined code
+after a merge instead of before it. When the lock on `main` has moved since a
+PR's run, the gate keeps that run's results only if all of this holds:
+
+- the declaration stood on the base the run tested, as it does now;
+- the whole run passes against the revision it tested, so no test the PR
+  owed is excused because it changed since;
+- everything `main` gained since is known, and no product or locked file is
+  in both that and the PR;
+- the PR changes no execution path, and the acceptance fixture changed on
+  neither side;
+- for every feature whose manifest, specs or helpers the PR changes, `main`
+  changed none of them.
+
+Anything else, or anything that cannot be read, is the ordinary rule. The
+status then says `N changed tests not run` ahead of the lock, and the run's
+summary names each one and why. A later change to `main` that leaves the lock
+alone re-decides nothing, with or without the declaration.
+
+**Declare it only where the evidence workflow runs every locked test on every
+push to the default branch** whose exact tree a pull request's run has not
+already tested. Each such run is then judged against its own commit's lock
+exactly as a PR's is, and a failure or missing results opens one issue,
+labelled `acceptance-lock: default branch`. Only a later run that accounts for
+every locked test closes it. Whoever sees that issue fixes forward or reverts
+before other work on the feature it names. Removing the line re-decides every
+open PR at once.
 
 The fixture implements the obligation-step rule: a `pending` test is marked
 expected to fail, and must fail inside `test.step("<item id> obligation")`

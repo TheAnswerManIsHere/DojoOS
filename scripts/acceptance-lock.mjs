@@ -36,6 +36,7 @@ export const MANIFEST_DIR = ".agents/acceptance/";
 export const OVERLAY_PATH = "docs/ai-context/overlay-declarations.md";
 export const LOCK_ANNOTATION = "acceptance-lock";
 export const AUDIT_LABEL = "acceptance-lock: unauthorised change";
+export const MAIN_LABEL = "acceptance-lock: default branch";
 export const AMENDERS = ["Astra", "Fable"];
 const HEX64 = /^[0-9a-f]{64}$/;
 // "## Astra — acceptance amendment" and its failed form.
@@ -105,6 +106,11 @@ export function parseOverlay(md) {
     // selectors, runner configuration). A PR touching one owes complete,
     // current evidence and nothing of delivery. Absent means no such paths.
     executionPaths: ticks(get("Execution paths") ?? ""),
+    // Optional (KITT, PLAN_LOCK_DRIFT.md): `disjoint` keeps a PR's evidence
+    // across a locked change on the base that touches nothing the PR does.
+    // Safe only where every locked test runs on every push to the default
+    // branch; any other value is off.
+    drift: /^\W*disjoint\b/i.test(get("Lock drift") ?? ""),
   };
   const missing = ["productPaths", "fixture", "workflow", "artifact"].filter((k) => (Array.isArray(out[k]) ? !out[k].length : !out[k]));
   out.problems = missing.map((k) => `the overlay's *Acceptance lock* section declares no ${{ productPaths: "Product paths", fixture: "Acceptance fixture", workflow: "Evidence workflow", artifact: "Evidence artifact" }[k]}`);
@@ -432,27 +438,41 @@ export function judgeTest(item, state, test) {
   return null;
 }
 
+/** True when completed evidence names one lock and it is not `lock`: the case `keptEvidence` answers. */
+export function namesOlderLock(evidence, lock) {
+  if (evidence?.status !== "completed" || evidence.conclusion !== "success") return false;
+  const locks = evidenceLocks(evidence.reports);
+  return locks.size === 1 && !locks.has(lock);
+}
+
+/** The locks a set of reports says it tested. */
+export function evidenceLocks(reports) {
+  const out = new Set();
+  for (const e of flattenReports(reports ?? [])) {
+    for (const a of [...(e.test.annotations ?? []), ...(e.test.results?.at(-1)?.annotations ?? [])]) {
+      if (a?.type === LOCK_ANNOTATION && a.description) out.add(String(a.description).toLowerCase());
+    }
+  }
+  return out;
+}
+
 /**
  * The evidence against the resulting manifests: every test present and in its
  * state, and every lock-annotated test naming `expectedHash`.
  */
-export function reconcile(manifests, evidence, { expectedHash, workflow = "Build" } = {}) {
+export function reconcile(manifests, evidence, { expectedHash, workflow = "Build", mismatch = null } = {}) {
   if (!evidence || evidence.status === "pending") return { state: "pending", problems: [], lines: [`- Waiting for the head's ${workflow} run: acceptance evidence is not in yet.`] };
   if (evidence.conclusion !== "success") return { state: "failure", problems: [`the head's ${workflow} run concluded ${evidence.conclusion}; its evidence is refused`], lines: [] };
   if (!evidence.reports || !evidence.reports.length) return { state: "failure", problems: [`the head's ${workflow} run has no acceptance results artifact`], lines: [] };
   const all = flattenReports(evidence.reports);
   const problems = [];
   const lines = [];
-  const hashes = new Set();
-  for (const e of all) {
-    const anns = [...(e.test.annotations ?? []), ...(e.test.results?.at(-1)?.annotations ?? [])];
-    for (const a of anns) if (a?.type === LOCK_ANNOTATION && a.description) hashes.add(String(a.description).toLowerCase());
-  }
+  const hashes = evidenceLocks(evidence.reports);
   if (!hashes.size) problems.push("the evidence names no lock: no test carries the fixture's `acceptance-lock` annotation");
   else if (hashes.size > 1) problems.push(`the evidence names ${hashes.size} different locks; it was not one run of one revision`);
   else {
     const [h] = hashes;
-    if (h !== expectedHash) problems.push(`the evidence tested lock ${short(h)}, but this PR against the current base produces ${short(expectedHash)}: merge \`main\` in so a fresh ${workflow} run tests the current lock (a rerun of the old run cannot)`);
+    if (h !== expectedHash) problems.push(mismatch ? mismatch(h) : `the evidence tested lock ${short(h)}, but this PR against the current base produces ${short(expectedHash)}: merge \`main\` in so a fresh ${workflow} run tests the current lock (a rerun of the old run cannot)`);
   }
   for (const { manifest } of manifests) {
     if (!manifest) continue;
@@ -471,17 +491,98 @@ export function reconcile(manifests, evidence, { expectedHash, workflow = "Build
   return { state: problems.length ? "failure" : "success", problems, lines };
 }
 
+// ── drift: evidence made before the lock moved (PLAN_LOCK_DRIFT.md) ─────────
+
+const matching = (paths, globs) => {
+  const res = globs.map(globToRegExp);
+  return paths.filter((p) => res.some((re) => re.test(p)));
+};
+const manifestFiles = (m) => [m.path, ...Object.values(m.manifest?.items ?? {}).flatMap((it) => (it?.tests ?? []).map((x) => x.file)), ...(m.manifest?.helpers ?? [])];
+
+/** The mapped tests of `now` that `then` did not hold as they are: what the older run did not test. */
+export function testsNotRun(then, now) {
+  const before = new Map();
+  const same = (p) => then.read(p) === now.read(p);
+  const helpersOf = (m) => [...(m.manifest.helpers ?? [])].sort();
+  for (const m of manifestsIn(then)) {
+    if (m.manifest) for (const [id, it] of Object.entries(m.manifest.items)) for (const x of it.tests) before.set(`${m.path}\u0000${id}\u0000${testKey(x)}`, { state: it.state, helpers: helpersOf(m) });
+  }
+  const out = [];
+  for (const m of manifestsIn(now)) {
+    if (!m.manifest) continue;
+    const helpers = helpersOf(m);
+    for (const [id, it] of Object.entries(m.manifest.items)) {
+      for (const x of it.tests) {
+        const b = before.get(`${m.path}\u0000${id}\u0000${testKey(x)}`);
+        const helper = helpers.find((h) => !same(h));
+        const why = !b ? "new" : b.state !== it.state ? `${b.state} → ${it.state}` : !same(x.file) ? "its spec changed" : helper || b.helpers.join() !== helpers.join() ? `its helper${helper ? ` \`${helper}\`` : " list"} changed` : null;
+        if (why) out.push({ feature: m.manifest.feature, id, title: x.title, why });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether evidence that names an older lock still stands, because everything
+ * the base gained since that run is disjoint from the PR.
+ *
+ *   a.tested = { overlay, base: tree, result: tree, drift: [path] }
+ *            | { why }   // could not be established, or not listed whole
+ *
+ * Every condition must hold; the first that does not is the answer, and the
+ * ordinary rule (merge the base in, run again) then applies. Returns
+ * { why } or { lines, notRun }.
+ */
+export function keptEvidence(a) {
+  const { overlay: ov, tested } = a;
+  // 1. Declared when the run was made, as it is now (the caller asks only then).
+  if (!tested || tested.why) return { why: tested?.why ?? "what the run tested was not read" };
+  if (!tested.overlay?.enabled || !tested.overlay.drift || tested.overlay.problems?.length) return { why: "`Lock drift: disjoint` was not declared on the base the run tested" };
+  // 2. The run, whole, against what it tested: nothing it owed is dropped.
+  const then = manifestsIn(tested.result);
+  const broken = then.flatMap((m) => m.problems);
+  if (broken.length) return { why: `the tested revision's manifests do not parse: ${broken[0]}` };
+  const r = reconcile(then, a.evidence, { expectedHash: lockHash(tested.result, tested.overlay), workflow: ov.workflow });
+  if (r.state !== "success") return { why: `the run does not reconcile with the revision it tested: ${r.problems[0] ?? r.state}` };
+  // 3. Every change since is known: `readTested` answers `{ why }` otherwise.
+  // 4. The PR does not change how the tests run.
+  const both = (k) => [...new Set([...(ov[k] ?? []), ...(tested.overlay[k] ?? [])])];
+  const runs = matching(a.changed, both("executionPaths"));
+  if (runs.length) return { why: `this PR changes how the tests run (\`${runs[0]}\`)` };
+  // 5. The shared fixture is one file, unchanged on either side.
+  const fixture = ov.fixture;
+  if (fixture !== tested.overlay.fixture || a.base.read(fixture) !== tested.base.read(fixture) || a.changed.includes(fixture)) return { why: "the acceptance fixture changed" };
+  // 6. No product or locked file is in both.
+  const drift = new Set(tested.drift);
+  const locked = new Set([[a.base, ov], [a.result, ov], [tested.base, tested.overlay], [tested.result, tested.overlay]].flatMap(([t, o]) => lockedFiles(t, o)));
+  const product = new Set(matching(a.changed, both("productPaths")));
+  const shared = a.changed.filter((p) => drift.has(p) && (product.has(p) || locked.has(p)));
+  if (shared.length) return { why: `both this PR and the base changed \`${shared[0]}\`` };
+  // 7. Nothing the PR's own features are tested by moved.
+  const mine = new Set(a.changed);
+  for (const m of [...then, ...manifestsIn(a.result)]) {
+    const own = manifestFiles(m);
+    if (!own.some((p) => mine.has(p))) continue;
+    const moved = own.find((p) => drift.has(p));
+    if (moved) return { why: `\`${moved}\`, which \`${m.path}\` is tested by, changed on the base, and this PR changes that feature's tests` };
+  }
+  return { lines: r.lines, notRun: testsNotRun(tested.result, a.result) };
+}
+
 // ── the decision ─────────────────────────────────────────────────────────────
 
 /**
  * The lock's verdict on one PR. Pure.
  *
- *   a = { overlay, owner, head, base: tree, result: tree, changed: [path], evidence }
+ *   a = { overlay, owner, head, base: tree, result: tree, changed: [path], evidence, tested }
  *   evidence: undefined/null when not read, { status: "pending" }, or
  *             { status: "completed", conclusion, runId, attempt, reports: [PlaywrightJSON] }
+ *   tested: what an older run tested (`keptEvidence`), read only when it is needed
  *   ctx = { body, comments, exempt }   // exempt: the PR's Review class, or null
  *
- * Returns { state, description, problems, lines, baseLock, resultLock }.
+ * Returns { state, description, problems, lines, baseLock, resultLock, notRun };
+ * notRun: null, or how many changed locked tests kept evidence does not cover.
  * The lock is checked whatever the PR's class, and no waiver opens it; the
  * delivery and execution checks apply to non-exempt PRs only (MNC-1).
  */
@@ -491,8 +592,10 @@ export function decideAcceptance(a, { body = "", comments = [], exempt = null } 
   const lines = [];
   const baseLock = lockHash(a.base, ov);
   const resultLock = lockHash(a.result, ov);
+  let notRun = null;
   const done = (state) => ({
     state,
+    notRun,
     description: state === "failure" ? `acceptance lock: ${problems[0]}${problems.length > 1 ? ` (+${problems.length - 1} more)` : ""}` : state === "pending" ? "waiting for acceptance evidence" : `lock ${short(baseLock)}`,
     problems,
     lines,
@@ -583,7 +686,17 @@ export function decideAcceptance(a, { body = "", comments = [], exempt = null } 
   const touched = product || runsChanged || a.changed.some((p) => p.startsWith(MANIFEST_DIR)) || changes.length > 0;
   let pending = false;
   if (touched) {
-    const r = reconcile(resultManifests, a.evidence, { expectedHash: resultLock, workflow: ov.workflow });
+    let r = reconcile(resultManifests, a.evidence, { expectedHash: resultLock, workflow: ov.workflow });
+    if (ov.drift && namesOlderLock(a.evidence, resultLock)) {
+      const kept = keptEvidence(a);
+      if (kept.why) lines.push(`- Results from before the lock moved are not kept: ${kept.why}.`);
+      else {
+        notRun = kept.notRun.length;
+        r = { state: "success", problems: [], lines: kept.lines };
+        lines.push(`- **Results kept**: the lock moved since this run, and nothing the base gained touches what this PR touches. ${notRun} changed locked test${notRun === 1 ? "" : "s"} not run here; the default branch runs ${notRun === 1 ? "it" : "them"} after the merge${notRun ? ":" : "."}`);
+        lines.push(...kept.notRun.map((x) => `  - ${x.feature} ${x.id}: "${x.title}" (${x.why}).`));
+      }
+    }
     problems.push(...r.problems);
     lines.push(...r.lines);
     pending = r.state === "pending";
@@ -649,6 +762,16 @@ export function auditMerge(parent, commit, overlay) {
     lockBefore: lockHash(parent, overlay),
     lockAfter: lockHash(commit, overlay),
   };
+}
+
+/** A default-branch run against its own commit's lock, exactly as a PR's evidence is judged. Pure. */
+export function reconcileCommit(tree, evidence, overlay) {
+  const ms = manifestsIn(tree);
+  const broken = [...(overlay.problems ?? []), ...ms.flatMap((m) => m.problems)];
+  if (broken.length) return { state: "failure", problems: broken, lines: [] };
+  if (!ms.length) return { state: "success", problems: [], lines: [] };
+  const lock = lockHash(tree, overlay);
+  return reconcile(ms, evidence, { expectedHash: lock, workflow: overlay.workflow, mismatch: (h) => `the evidence tested lock ${short(h)}, but the commit's is ${short(lock)}` });
 }
 
 // ── git-backed trees, for the CLI and review-proxy ──────────────────────────

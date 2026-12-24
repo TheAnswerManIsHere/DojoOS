@@ -35,14 +35,18 @@
  *   - the head branch's push history from the activity API (decision 5),
  *     read only to note early pushes (amendment 1); unreadable history is
  *     a note, never an error.
- * It writes one thing: a commit status, context `Review gate` (decision 6).
+ * On a pull request it writes one thing: a commit status, context `Review
+ * gate` (decision 6). On the default branch it keeps the acceptance lock's
+ * two issues: `watchMain`'s audit, and `reconcileMain`'s, which is what makes
+ * it safe to keep a PR's results across a disjoint locked change
+ * (`docs/plans/PLAN_LOCK_DRIFT.md` in KITT).
  */
 import { readFileSync, appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { inflateRawSync } from "node:zlib";
 import {
   decideAcceptance, parseOverlay, parseManifest, parseOracle, amendmentVerdict, auditMerge, treeOf,
-  MANIFEST_DIR, OVERLAY_PATH, AUDIT_LABEL,
+  lockHash, namesOlderLock, reconcileCommit, MANIFEST_DIR, OVERLAY_PATH, AUDIT_LABEL, MAIN_LABEL,
 } from "./acceptance-lock.mjs";
 
 export const CONTEXT = "Review gate";
@@ -216,7 +220,10 @@ function combine(acc, rest) {
   if (acc.state === "failure") out = result("failure", acc.description, lines);
   else if (rest.state === "failure") out = result("failure", rest.description, lines);
   else if (acc.state === "pending") out = result("pending", acc.description, lines);
-  else out = result(rest.state, `${rest.description} · lock ${acc.baseLock.slice(0, 7)}`, lines, true);
+  else {
+    const kept = acc.notRun === null ? "" : ` · ${acc.notRun} changed test${acc.notRun === 1 ? "" : "s"} not run`;
+    out = result(rest.state, `${rest.description}${kept} · lock ${acc.baseLock.slice(0, 7)}`, lines, true);
+  }
   return { ...out, baseLock: acc.baseLock, resultLock: acc.resultLock };
 }
 
@@ -297,10 +304,11 @@ function decideRounds(facts) {
 
 function result(state, description, lines, keepTail = false) {
   // A commit status description is capped at 140 characters. A success's
-  // trailing base lock is kept whole: close-out reads it.
+  // trailing base lock is kept whole, with the count of tests it did not run:
+  // close-out reads them.
   let d = description;
   if (d.length > 140) {
-    const tail = keepTail ? d.match(/ · lock [0-9a-f]{7}$/)?.[0] ?? "" : "";
+    const tail = keepTail ? d.match(/( · \d+ changed tests? not run)? · lock [0-9a-f]{7}$/)?.[0] ?? "" : "";
     d = `${d.slice(0, 139 - tail.length)}…${tail}`;
   }
   return { state, description: d, lines };
@@ -352,6 +360,9 @@ export function client({ token, fetchImpl = fetch, api = "https://api.github.com
       const res = await request("POST", path, body);
       // A workflow dispatch answers 204 with no body.
       return res.status === 204 ? null : res.json();
+    },
+    async patch(path, body) {
+      return (await request("PATCH", path, body)).json();
     },
     /** A file's text at a ref, or null when it does not exist (404 only). */
     async text(path) {
@@ -446,18 +457,23 @@ export async function loadLockFiles(gh, sources, overlay, { seed = [], only = []
   await read(manifests);
   const named = new Set(seed.filter(Boolean));
   if (overlay.fixture) named.add(overlay.fixture);
-  for (const m of maps) {
-    for (const [p, text] of Object.entries(m)) {
-      if (text === null || !p.startsWith(MANIFEST_DIR)) continue;
-      const { manifest } = parseManifest(p, text);
-      if (!manifest) continue;
-      for (const it of Object.values(manifest.items ?? {})) for (const x of it?.tests ?? []) if (x?.file) named.add(x.file);
-      for (const h of manifest.helpers ?? []) named.add(h);
-      if (manifest.plan) named.add(manifest.plan);
-    }
-  }
+  for (const m of maps) for (const p of namedIn(m)) named.add(p);
   await read([...named]);
   return maps;
+}
+
+/** Every spec, helper and plan the manifests in a map of files name. */
+function namedIn(files) {
+  const named = new Set();
+  for (const [p, text] of Object.entries(files)) {
+    if (text === null || !p.startsWith(MANIFEST_DIR)) continue;
+    const { manifest } = parseManifest(p, text);
+    if (!manifest) continue;
+    for (const it of Object.values(manifest.items ?? {})) for (const x of it?.tests ?? []) if (x?.file) named.add(x.file);
+    for (const h of manifest.helpers ?? []) named.add(h);
+    if (manifest.plan) named.add(manifest.plan);
+  }
+  return named;
 }
 
 /**
@@ -469,7 +485,13 @@ export async function readEvidence(gh, repo, head, overlay) {
   const runs = (await gh.get(`repos/${repo}/actions/runs?head_sha=${head}&event=pull_request&per_page=100`)).workflow_runs ?? [];
   const mine = runs.filter((r) => r.name === overlay.workflow && r.head_sha === head);
   if (!mine.length) return { status: "pending" };
-  const run = mine.sort((a, b) => t(b.created_at) - t(a.created_at) || b.id - a.id)[0];
+  return readRun(gh, repo, mine.sort(newestFirst)[0], overlay);
+}
+
+const newestFirst = (a, b) => t(b.created_at) - t(a.created_at) || b.id - a.id;
+
+/** One run's outcome and its reports. */
+export async function readRun(gh, repo, run, overlay) {
   if (run.status !== "completed") return { status: "pending", runId: run.id };
   const ev = { status: "completed", conclusion: run.conclusion, runId: run.id, attempt: run.run_attempt ?? 1, reports: [] };
   if (run.conclusion !== "success") return ev;
@@ -486,6 +508,50 @@ export async function readEvidence(gh, repo, head, overlay) {
     }
   });
   return ev;
+}
+
+/** The merge commit GitHub built for a run, as every one of its reports names it; null unless they all agree. */
+export function testedCommit(reports) {
+  const named = new Set((reports ?? []).map((r) => r?.config?.metadata?.ci?.commitHash ?? null));
+  const [only] = named;
+  return named.size === 1 && SHA.test(only ?? "") ? only : null;
+}
+
+/**
+ * What an older run tested, for `keptEvidence`: the base it merged onto, that
+ * base with the PR's changes laid over it, and every path the base changed
+ * since. `base` and `result` are the current revisions' files, by path; a
+ * path this adds is loaded into both. Anything that cannot be established is
+ * `{ why }`, and the ordinary rule applies.
+ */
+export async function readTested(gh, repo, { reports, head, headRepo, baseSha, changed, base, result, overlay }) {
+  try {
+    const merge = testedCommit(reports);
+    if (!merge) return { why: "the reports do not name one merge commit they tested" };
+    const parents = ((await gh.maybe(`repos/${repo}/git/commits/${merge}`))?.parents ?? []).map((p) => p.sha);
+    if (parents[1] !== head) return { why: `the run tested ${short(merge)}, which is not a merge of this head` };
+    const [then] = parents;
+    const cmp = await gh.get(`repos/${repo}/compare/${then}...${baseSha}`);
+    const drift = new Set((cmp.files ?? []).flatMap((f) => [f.filename, f.previous_filename].filter(Boolean)));
+    const complete = cmp.status === "ahead" && Array.isArray(cmp.files) && cmp.files.length < 300;
+    // An incomplete list cannot say which files are unchanged, so nothing is rebuilt from it.
+    if (!complete) return { why: `the base's changes since ${short(then)} cannot be listed whole` };
+    const was = {};
+    const load = async (paths) => {
+      await Promise.all(paths.map(async (p) => {
+        if (!(p in base)) base[p] = await gh.text(contentsPath(repo, p, baseSha));
+        if (!(p in result)) result[p] = changed.has(p) ? await gh.text(contentsPath(headRepo, p, head)) : base[p];
+        if (!(p in was)) was[p] = drift.has(p) ? await gh.text(contentsPath(repo, p, then)) : base[p];
+      }));
+    };
+    const testedOverlay = parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, then)));
+    await load([...new Set([...Object.keys(base), ...Object.keys(result), ...[...drift].filter((p) => p.startsWith(MANIFEST_DIR)), testedOverlay.fixture ?? overlay.fixture])]);
+    await load([...namedIn(was)]);
+    const wasResult = Object.fromEntries(Object.keys(was).map((p) => [p, changed.has(p) ? result[p] : was[p]]));
+    return { overlay: testedOverlay, base: treeOf(was, { complete: false }), result: treeOf(wasResult, { complete: false }), drift: [...drift].sort() };
+  } catch (e) {
+    return { why: `what the run tested could not be read (${e.message}); re-running the gate tries again` };
+  }
 }
 
 /**
@@ -518,7 +584,7 @@ export async function readAcceptance(gh, repo, pull, baseSha) {
     else result[p] = p in base ? base[p] : await gh.text(contentsPath(repo, p, baseSha));
   }
   for (const p of Object.keys(result)) if (!(p in base)) base[p] = await gh.text(contentsPath(repo, p, baseSha));
-  return {
+  const facts = {
     overlay,
     owner: pull.base.repo?.owner?.login ?? repo.split("/")[0],
     head: pull.head.sha,
@@ -527,6 +593,10 @@ export async function readAcceptance(gh, repo, pull, baseSha) {
     changed: [...changed].sort(),
     evidence: await readEvidence(gh, repo, pull.head.sha, overlay),
   };
+  if (overlay.drift && namesOlderLock(facts.evidence, lockHash(facts.result, overlay))) {
+    facts.tested = await readTested(gh, repo, { reports: facts.evidence.reports, head: pull.head.sha, headRepo, baseSha, changed, base, result, overlay });
+  }
+  return facts;
 }
 
 const baseTip = async (gh, repo, ref) => (await gh.get(`repos/${repo}/git/ref/heads/${ref.split("/").map(enc).join("/")}`)).object.sha;
@@ -592,8 +662,9 @@ export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () =
 }
 
 /**
- * On every push to the default branch: if the lock changed, set every open
- * PR's status pending and re-run the gate for each in its own concurrency
+ * On every push to the default branch: if the lock changed, or the overlay
+ * stopped keeping results across a disjoint change, set every open PR's
+ * status pending and re-run the gate for each in its own concurrency
  * group (a workflow dispatch); then audit the merged commit's changes to its
  * parent's locked set, opening one issue for a change that is neither a
  * strengthening move nor agreed by both assessors on its PR (Q4: 1).
@@ -615,12 +686,14 @@ export async function watchMain({ gh, repo, event, targetUrl = undefined, log = 
   const [p, c] = await loadLockFiles(gh, [{ repo, ref: parent }, { repo, ref: sha }], overlay);
   const audit = auditMerge(treeOf(p, { complete: false }), treeOf(c, { complete: false }), overlay);
   const fanned = [];
-  if (audit.lockBefore !== audit.lockAfter) {
+  // A success may rest on kept results, so withdrawing the rule re-decides it.
+  const driftOff = !overlay.drift && Boolean(parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, parent))).drift);
+  if (audit.lockBefore !== audit.lockAfter || driftOff) {
     const open = await gh.all(`repos/${repo}/pulls?state=open&base=${enc(branch)}&per_page=100`);
     // Pending first, for every PR, before any re-evaluation: a success
     // decided against the old lock stops standing at once.
     for (const pr of open) {
-      await gh.post(`repos/${repo}/statuses/${pr.head.sha}`, { state: "pending", context: CONTEXT, description: `lock changed on ${branch} (${short(audit.lockAfter)}); re-evaluating`, target_url: targetUrl });
+      await gh.post(`repos/${repo}/statuses/${pr.head.sha}`, { state: "pending", context: CONTEXT, description: `${driftOff ? "lock rule" : "lock"} changed on ${branch} (${short(audit.lockAfter)}); re-evaluating`, target_url: targetUrl });
     }
     for (const pr of open) {
       await gh.post(`repos/${repo}/actions/workflows/review-gate.yml/dispatches`, { ref: branch, inputs: { pr: String(pr.number) } });
@@ -665,6 +738,119 @@ export async function watchMain({ gh, repo, event, targetUrl = undefined, log = 
   return { fanned, issue, audit };
 }
 
+// The newest failing run an open issue answers for, in its body.
+const MAIN_MARK = /<!-- acceptance-main: run (\d+) attempt (\d+) -->/;
+
+/**
+ * The proof that a default-branch run with no reports reused a pull request's:
+ * a successful run of the PR merged as this commit, whose reports name a merge
+ * commit with exactly this commit's git tree. Returns its evidence, or null.
+ */
+export async function reusedEvidence(gh, repo, sha, overlay) {
+  const merged = ((await gh.get(`repos/${repo}/commits/${sha}/pulls`)) ?? []).find((x) => x.merge_commit_sha === sha);
+  if (!merged) return null;
+  const tree = (await gh.get(`repos/${repo}/git/commits/${sha}`)).tree?.sha;
+  const runs = ((await gh.get(`repos/${repo}/actions/runs?head_sha=${merged.head.sha}&event=pull_request&per_page=100`)).workflow_runs ?? [])
+    .filter((r) => r.name === overlay.workflow && r.head_sha === merged.head.sha && r.status === "completed" && r.conclusion === "success");
+  for (const run of runs.sort(newestFirst).slice(0, 5)) {
+    const evidence = await readRun(gh, repo, run, overlay);
+    const commit = testedCommit(evidence.reports);
+    if (commit && tree && (await gh.maybe(`repos/${repo}/git/commits/${commit}`))?.tree?.sha === tree) return evidence;
+  }
+  return null;
+}
+
+/**
+ * When the evidence workflow completes for a push to the default branch, and
+ * the overlay there declares `Lock drift: disjoint`: judge the run against
+ * that commit's own lock, as a PR's is judged. A PR may merge without having
+ * run an unrelated changed test, so this is where that test is first held to.
+ * A problem opens one issue, or updates the open one; only a later run (or a
+ * later attempt of the same run) that reconciles closes it.
+ */
+export async function reconcileMain({ gh, repo, event, log = () => {} }) {
+  const run = event.workflow_run;
+  const branch = event.repository?.default_branch;
+  if (run?.event !== "push" || !branch || run.head_branch !== branch || (run.head_repository && run.head_repository.full_name !== repo)) {
+    log("not a default-branch push run; nothing to reconcile");
+    return { state: null };
+  }
+  const sha = run.head_sha;
+  const overlay = parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, sha)));
+  if (!overlay.enabled || !overlay.drift || run.name !== overlay.workflow) {
+    log("the overlay does not declare `Lock drift: disjoint` for this workflow; nothing to reconcile");
+    return { state: null };
+  }
+  const attempt = run.run_attempt ?? 1;
+  if (run.conclusion === "cancelled") {
+    const later = ((await gh.get(`repos/${repo}/actions/runs?branch=${enc(branch)}&event=push&per_page=100`)).workflow_runs ?? [])
+      .find((r) => r.name === overlay.workflow && r.head_sha !== sha && t(r.created_at) > t(run.created_at));
+    if (later) {
+      log(`cancelled, and replaced by run ${later.id} on ${short(later.head_sha)}, which answers for both`);
+      return { state: null, replacedBy: later.id };
+    }
+  }
+  let out;
+  let from = "its own run";
+  try {
+    const [files] = await loadLockFiles(gh, [{ repo, ref: sha }], overlay);
+    let evidence = await readRun(gh, repo, { ...run, status: "completed" }, overlay);
+    if (evidence.conclusion === "success" && !evidence.reports.length) {
+      const reused = await reusedEvidence(gh, repo, sha, overlay);
+      if (reused) {
+        evidence = reused;
+        from = `run ${reused.runId}, a pull request's on the identical tree`;
+      }
+    }
+    out = reconcileCommit(treeOf(files, { complete: false }), evidence, overlay);
+    if (out.state !== "success" && !out.problems.length) out = { state: "failure", problems: ["the run has no result to judge"], lines: [] };
+  } catch (e) {
+    out = { state: "failure", problems: [`the run's evidence could not be read: ${e.message}`], lines: [] };
+  }
+  const open = (await gh.all(`repos/${repo}/issues?state=open&labels=${enc(MAIN_LABEL)}&per_page=100`)).filter((i) => !i.pull_request);
+  const link = `[run ${run.id}](${run.html_url ?? `https://github.com/${repo}/actions/runs/${run.id}`}), attempt ${attempt}, on ${sha}`;
+  if (out.state === "success") {
+    const closed = [];
+    for (const i of open) {
+      const m = String(i.body ?? "").match(MAIN_MARK);
+      const newer = !m || run.id > Number(m[1]) || (run.id === Number(m[1]) && attempt > Number(m[2]));
+      if (!newer) continue;
+      await gh.post(`repos/${repo}/issues/${i.number}/comments`, { body: `Every locked test is accounted for again: ${link}.` });
+      await gh.patch(`repos/${repo}/issues/${i.number}`, { state: "closed", state_reason: "completed" });
+      closed.push(i.number);
+    }
+    log(`the lock holds on ${short(sha)} (${from})`);
+    return { state: "success", from, closed };
+  }
+  const shown = out.problems.slice(0, 40);
+  const body = [
+    `The locked acceptance tests do not hold on the default branch: ${link}.`,
+    "",
+    ...shown.map((p) => `- ${p}`),
+    ...(out.problems.length > shown.length ? [`- and ${out.problems.length - shown.length} more`] : []),
+    "",
+    "A pull request can merge before it has run an unrelated locked test that changed (*Lock drift*, `planning-contract.md` section 9), so two changes that clash are first seen here. Fix it forward or revert. A later run on this branch that accounts for every locked test closes this issue; nothing else does.",
+    "",
+    `<!-- acceptance-main: run ${run.id} attempt ${attempt} -->`,
+  ].join("\n");
+  if (open.length) {
+    const [i] = open;
+    const m = String(i.body ?? "").match(MAIN_MARK);
+    await gh.post(`repos/${repo}/issues/${i.number}/comments`, { body: body.replace(MAIN_MARK, "").trim() });
+    if (!m || run.id > Number(m[1]) || (run.id === Number(m[1]) && attempt > Number(m[2]))) await gh.patch(`repos/${repo}/issues/${i.number}`, { body });
+    log(`added to issue #${i.number}`);
+    return { state: "failure", problems: out.problems, issue: i };
+  }
+  try {
+    await gh.post(`repos/${repo}/labels`, { name: MAIN_LABEL, color: "b60205", description: "The default branch's own run does not account for every locked acceptance test" });
+  } catch {
+    // Already exists (422); the issue's own POST fails loudly on anything else.
+  }
+  const issue = await gh.post(`repos/${repo}/issues`, { title: "Locked acceptance tests do not hold on the default branch", body, labels: [MAIN_LABEL] });
+  log(`opened issue #${issue.number}`);
+  return { state: "failure", problems: out.problems, issue };
+}
+
 /** The PR number this event concerns, or null when it concerns none. */
 export function prNumber(eventName, event) {
   if (event.pull_request?.number) return event.pull_request.number;
@@ -689,6 +875,11 @@ async function main() {
   if (process.env.GITHUB_EVENT_NAME === "push") {
     const w = await watchMain({ gh, repo, event, targetUrl, log: console.log });
     summarise([`## Review gate — push to \`${short(event.after ?? "")}\``, "", `Re-evaluating: ${w.fanned.length ? w.fanned.map((n) => `#${n}`).join(", ") : "none"}.`, w.issue ? `Opened issue #${w.issue.number}.` : "No audit issue."].join("\n"));
+    return;
+  }
+  if (process.env.GITHUB_EVENT_NAME === "workflow_run" && event.workflow_run?.event === "push") {
+    const m = await reconcileMain({ gh, repo, event, log: console.log });
+    summarise([`## Acceptance lock — \`${short(event.workflow_run.head_sha ?? "")}\` on the default branch`, "", m.state === null ? "Nothing to reconcile." : m.state === "success" ? `Every locked test is accounted for (${m.from}).` : `Issue #${m.issue.number}:\n${m.problems.map((p) => `- ${p}`).join("\n")}`].join("\n"));
     return;
   }
   const pr = prNumber(process.env.GITHUB_EVENT_NAME, event);

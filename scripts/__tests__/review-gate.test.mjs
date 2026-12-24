@@ -7,9 +7,9 @@ import { deflateRawSync } from "node:zlib";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  decide, evaluate, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT, unzip, watchMain,
+  decide, evaluate, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT, unzip, watchMain, reconcileMain, readTested,
 } from "../review-gate.mjs";
-import { parseOverlay, lockHash, lockedChanges, lockedDiffHash, treeOf, AUDIT_LABEL } from "../acceptance-lock.mjs";
+import { parseOverlay, lockHash, lockedChanges, lockedDiffHash, treeOf, AUDIT_LABEL, MAIN_LABEL } from "../acceptance-lock.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CODEX = { login: "chatgpt-codex-connector[bot]" };
@@ -1050,7 +1050,7 @@ test("unzip reads an artifact archive", () => {
  * `pr` is the PR's head sha, body and changed files; `runs` the evidence
  * workflow's runs, each with an optional artifact zip.
  */
-function stubRepo({ refs, branch, pr = null, runs = [], open = [], commits = {}, merged = {}, issues = [], comments = {} }) {
+function stubRepo({ refs, branch, pr = null, runs = [], open = [], commits = {}, merged = {}, issues = [], comments = {}, gitCommits = {}, compare = {} }) {
   const posted = [];
   const calls = [];
   let tipReads = 0;
@@ -1071,6 +1071,10 @@ function stubRepo({ refs, branch, pr = null, runs = [], open = [], commits = {},
       if (path === "repos/o/r/issues") return res(201, { number: 900 + posted.length });
       return res(201, {});
     }
+    if (method === "PATCH") {
+      posted.push({ path, patch: true, ...JSON.parse(body) });
+      return res(200, {});
+    }
     if (url.startsWith("https://artifacts.example/")) return res(200, runs.find((r) => r.zipUrl === url).zip);
     let m;
     if ((m = path.match(/^repos\/o\/r\/contents\/(.+)\?ref=(.+)$/))) {
@@ -1089,12 +1093,15 @@ function stubRepo({ refs, branch, pr = null, runs = [], open = [], commits = {},
     if (path.startsWith("repos/o/r/pulls/1/reviews") || path.startsWith("repos/o/r/pulls/1/comments")) return res(200, []);
     if (path.startsWith("repos/o/r/actions/runs?")) {
       const head = u.searchParams.get("head_sha");
+      if (!head) return res(200, { workflow_runs: runs.filter((r) => r.event === u.searchParams.get("event") && r.head_branch === u.searchParams.get("branch")).map(({ zip, zipUrl, ...r }) => r) });
       return res(200, { workflow_runs: runs.filter((r) => r.head_sha === head).map(({ zip, zipUrl, ...r }) => r) });
     }
     if ((m = path.match(/^repos\/o\/r\/actions\/runs\/(\d+)\/artifacts/))) {
       const r = runs.find((x) => String(x.id) === m[1]);
       return res(200, { artifacts: r?.zip ? [{ name: "acceptance-results", expired: false, created_at: "2026-01-01T00:00:00Z", archive_download_url: r.zipUrl }] : [] });
     }
+    if ((m = path.match(/^repos\/o\/r\/git\/commits\/([0-9a-z]+)$/))) return gitCommits[m[1]] ? res(200, gitCommits[m[1]]) : res(404, {});
+    if ((m = path.match(/^repos\/o\/r\/compare\/(.+)$/))) return res(200, compare[m[1]]);
     if ((m = path.match(/^repos\/o\/r\/commits\/([0-9a-z]+)\/pulls$/))) return res(200, merged[m[1]] ? [merged[m[1]]] : []);
     if ((m = path.match(/^repos\/o\/r\/commits\/([0-9a-z]+)$/))) return res(200, { sha: m[1], parents: [{ sha: commits[m[1]] }] });
     if (path.startsWith("repos/o/r/pulls?")) return res(200, open);
@@ -1265,4 +1272,252 @@ test("ordering: the new triggers share the per-PR concurrency group; a push runs
   const group = yml.match(/group: (.+)/)[1];
   for (const key of ["github.event.pull_request.number", "github.event.issue.number", "inputs.pr", "github.event.workflow_run.pull_requests[0].number"]) assert.ok(group.includes(key), key);
   assert.match(group, /github\.run_id/, "a push run never shares, and so never displaces, a PR's group");
+});
+
+// ── Lock drift: a locked change on the base that touches nothing the PR does ─
+// (PLAN_LOCK_DRIFT.md). The PR delivers `share` increment 1, tested on `b0`.
+// Meanwhile the base gained a change to another feature, `draw`.
+
+const DRIFT_MD = OVERLAY_MD.replace("- Evidence artifact: `acceptance-results`", "- Evidence artifact: `acceptance-results`\n- Lock drift: disjoint\n- Execution paths: `e2e/lanes.json`");
+const OVERLAY_FILE = "docs/ai-context/overlay-declarations.md";
+const DRAW = ".agents/acceptance/draw.json";
+const DRAW_SPEC = "e2e/acceptance/draw.spec.ts";
+const DRAW_HELPER = "e2e/acceptance/helpers/draw.ts";
+const D1 = { file: DRAW_SPEC, title: "PI-1 a member draws" };
+const D2 = { file: DRAW_SPEC, title: "PI-2 the drawing is kept" };
+const drawManifest = ({ states = {}, extra = {}, helpers = [DRAW_HELPER] } = {}) => JSON.stringify({
+  feature: "draw", private: "PLAN_DRAW.md", digests: ["d".repeat(64)], builtThrough: 0, helpers,
+  items: { "PI-1": { increment: 1, state: states["PI-1"] ?? "pending", tests: [D1] }, "PI-2": { increment: 2, state: states["PI-2"] ?? "required", tests: [D2] }, ...extra },
+});
+const driftBase = (over = {}) => baseFiles({ [OVERLAY_FILE]: DRIFT_MD, [DRAW]: drawManifest(), [DRAW_SPEC]: "draw v1", [DRAW_HELPER]: "helper v1", ...over });
+const DRAW_MOVED = { [DRAW_SPEC]: "draw v2", "app/draw.ts": "v2" };
+const MERGE = "b".repeat(40);
+
+/** A PR tested on `then`, evaluated after the base gained `moved`. */
+const drifted = ({ then = driftBase(), moved = DRAW_MOVED, changes = increment1(), rows, body = deliveryBody(1), comments = [], commitHashes = [MERGE], parents = ["b0", HEAD], cmp = {}, mergeBody } = {}) => {
+  const now = prFiles(then, moved);
+  const tested = prFiles(then, changes);
+  const reports = evidenceFor(tested, rows).reports;
+  const all = commitHashes.map((h, i) => ({ ...(reports[i] ?? { suites: [] }), config: h === undefined ? {} : { metadata: { ci: { commitHash: h } } } }));
+  return stubRepo({
+    refs: { b0: then, b1: now, [HEAD]: tested }, branch: "b1",
+    pr: { head: HEAD, body, files: Object.keys(changes), comments },
+    runs: [run(10, HEAD, { zip: zipOf(all.map((x, i) => [`r${i}.json`, JSON.stringify(x)])) })],
+    gitCommits: { [MERGE]: mergeBody ?? { sha: MERGE, parents: parents.map((sha) => ({ sha })) } },
+    compare: { "b0...b1": { status: "ahead", files: Object.keys(moved).map((filename) => ({ filename })), ...cmp } },
+  });
+};
+const gateOn = async (opts) => {
+  const s = drifted(opts);
+  const r = await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
+  return { ...r.out, posted: s.posted.at(-1), calls: s.calls };
+};
+const restarts = async (opts, why) => {
+  const r = await gateOn(opts);
+  fails(r, why);
+  assert.match(r.lines.join("\n") + r.description, /merge `main` in/);
+};
+
+test("drift: a disjoint locked change keeps the PR's results, says what they do not cover, and names the current lock last", async () => {
+  const r = await gateOn();
+  passes(r);
+  const lock = lockHash(treeOf(prFiles(driftBase(), DRAW_MOVED)), OVERLAY).slice(0, 7);
+  assert.ok(r.posted.description.endsWith(` · 2 changed tests not run · lock ${lock}`), r.posted.description);
+  assert.match(r.lines.join("\n"), /draw PI-1: "PI-1 a member draws" \(its spec changed\)/);
+});
+
+test("drift: without the declaration the older lock is refused, and nothing more is read", async () => {
+  const off = driftBase({ [OVERLAY_FILE]: OVERLAY_MD });
+  const r = await gateOn({ then: off });
+  fails(r, /merge `main` in/);
+  assert.ok(!r.calls.some((c) => /compare|git\/commits/.test(c)));
+});
+
+test("drift 1: the declaration must have stood on the tested base too", () =>
+  restarts({ then: driftBase({ [OVERLAY_FILE]: OVERLAY_MD }), moved: { ...DRAW_MOVED, [OVERLAY_FILE]: DRIFT_MD } }, /not declared on the base the run tested/));
+
+test("drift 2: the run is judged whole against what it tested, whatever changed since", async () => {
+  const rest = [[CANARY, "pass", "canary"], [T["PI-1"], "pass"], [T["PI-2"], "pending"], [T["MNC-1"], "pass"]];
+  const promoted = { ...DRAW_MOVED, [DRAW]: drawManifest({ states: { "PI-1": "required" } }) };
+  for (const [bad, why] of [["skipped", /was skipped/], ["fail-outside", /outside its obligation/]]) {
+    await restarts({ rows: [...rest, [D1, bad], [D2, "pass"]], moved: promoted }, why);
+  }
+  await restarts({ rows: [...rest, [D2, "pass"]], moved: promoted }, /missing from the results/);
+  await restarts({ rows: [...rest, [D2, "pass"]], moved: { [DRAW]: null, [DRAW_SPEC]: null } }, /missing from the results/);
+  // A valid pending failure since promoted is simply not covered.
+  const ok = await gateOn({ moved: promoted });
+  passes(ok);
+  assert.match(ok.lines.join("\n"), /pending → required/);
+});
+
+test("drift 3: a base history that cannot be listed whole is refused", async () => {
+  await restarts({ cmp: { files: Array.from({ length: 300 }, (_, i) => ({ filename: `docs/${i}.md` })) } }, /cannot be listed whole/);
+  await restarts({ cmp: { status: "diverged" } }, /cannot be listed whole/);
+});
+
+test("drift 4: a PR that changes how the tests run is refused", () =>
+  restarts({ changes: { ...increment1(), "e2e/lanes.json": "{}" } }, /changes how the tests run/));
+
+test("drift 5: a changed fixture is refused on either side, an agreed change included", async () => {
+  await restarts({ moved: { ...DRAW_MOVED, [FIXTURE]: "v2" } }, /fixture changed/);
+  const changes = { ...increment1(), [FIXTURE]: "v2" };
+  const now = prFiles(driftBase(), DRAW_MOVED);
+  const overlay = parseOverlay(DRIFT_MD);
+  const result = prFiles(now, changes);
+  const diff = lockedDiffHash(lockedChanges(treeOf(now), treeOf(result), overlay), treeOf(now), treeOf(result));
+  await restarts({ changes, comments: [amendment("Astra", { diff }), amendment("Fable", { diff })] }, /fixture changed/);
+});
+
+test("drift 6: a product or locked file changed on both sides is refused, a rename's old name included; a document is not", async () => {
+  await restarts({ moved: { ...DRAW_MOVED, "app/share.ts": "main's" } }, /both this PR and the base changed `app\/share\.ts`/);
+  await restarts({ cmp: { files: [{ filename: DRAW_SPEC }, { filename: "app/other.ts", previous_filename: "app/share.ts" }] } }, /both this PR and the base changed/);
+  passes(await gateOn({ changes: { ...increment1(), "docs/a.md": "x" }, moved: { ...DRAW_MOVED, "docs/a.md": "y" } }));
+});
+
+test("drift 7: a spec or helper of a feature the PR delivers is refused when the base changed it", async () => {
+  await restarts({ moved: { ...DRAW_MOVED, [HELPER]: "v2" } }, /helpers\/share\.ts`, which/);
+  await restarts({ moved: { ...DRAW_MOVED, [SPEC2]: "v2" } }, /share-card\.spec\.ts`, which/);
+  // The other way round: the PR edits a helper, the base its spec.
+  const now = prFiles(driftBase(), DRAW_MOVED);
+  const changes = { [DRAW_HELPER]: "helper v2" };
+  const result = prFiles(now, changes);
+  const diff = lockedDiffHash(lockedChanges(treeOf(now), treeOf(result), OVERLAY), treeOf(now), treeOf(result));
+  await restarts({ changes, body: "Oracle source: bugfix Tier A", comments: [amendment("Astra", { diff }), amendment("Fable", { diff })] }, /draw\.spec\.ts`, which/);
+});
+
+test("drift: a run that does not say, once, which merge of this head it tested is refused", async () => {
+  await restarts({ commitHashes: [undefined] }, /do not name one merge commit/);
+  await restarts({ commitHashes: [MERGE, "c".repeat(40)] }, /do not name one merge commit/);
+  await restarts({ commitHashes: [MERGE, undefined] }, /do not name one merge commit/);
+  await restarts({ parents: ["b0", "f".repeat(40)] }, /not a merge of this head/);
+  await restarts({ parents: ["b0"] }, /not a merge of this head/);
+});
+
+test("drift: a new test, a changed helper and a removed feature are counted as they are", async () => {
+  const D3 = { file: "e2e/acceptance/draw-new.spec.ts", title: "PI-3 the drawing is shared" };
+  const added = await gateOn({ moved: { [D3.file]: "x", [DRAW]: drawManifest({ extra: { "PI-3": { increment: 2, state: "pending", tests: [D3] } } }) } });
+  passes(added);
+  assert.match(added.description, /· 1 changed test not run ·/);
+  assert.match(added.lines.join("\n"), /PI-3 the drawing is shared" \(new\)/);
+  const helper = await gateOn({ moved: { [DRAW_HELPER]: "helper v2" } });
+  assert.match(helper.description, /· 2 changed tests not run ·/);
+  const gone = await gateOn({ moved: { [DRAW]: null, [DRAW_SPEC]: null, [DRAW_HELPER]: null } });
+  passes(gone);
+  assert.match(gone.description, /· 0 changed tests not run ·/);
+});
+
+test("drift: the count and the lock survive the 140-character cap", () => {
+  const base = driftBase();
+  const now = prFiles(base, DRAW_MOVED);
+  const changes = increment1();
+  const overlay = parseOverlay(DRIFT_MD);
+  const f = accFacts({ base: now, changes, body: deliveryBody(1), evidence: evidenceFor(prFiles(base, changes)), labels: [WAIVER_LABEL], comments: [{ id: 1, created_at: "2026-01-01T00:00:00Z", user: OWNER, body: `Review gate waived: ${"a long reason ".repeat(20)}` }] });
+  f.acceptance.overlay = overlay;
+  f.acceptance.tested = { overlay, base: treeOf(base), result: treeOf(prFiles(base, changes)), drift: Object.keys(DRAW_MOVED) };
+  const r = decide(f);
+  passes(r);
+  // The same facts without the declaration: today's rule.
+  f.acceptance.overlay = OVERLAY;
+  fails(decide(f), /merge `main` in/);
+  assert.equal(r.description.length, 140);
+  assert.match(r.description, /… · 2 changed tests not run · lock [0-9a-f]{7}$/);
+});
+
+test("drift: a read that fails is today's rule, saying so", async () => {
+  const gh = { maybe: async () => { throw new Error("HTTP 502"); } };
+  const r = await readTested(gh, "o/r", { reports: [{ config: { metadata: { ci: { commitHash: MERGE } } } }], head: HEAD, headRepo: "o/r", baseSha: "b1", changed: new Set(), base: {}, result: {}, overlay: parseOverlay(DRIFT_MD) });
+  assert.match(r.why, /could not be read \(HTTP 502\)/);
+});
+
+test("push: withdrawing the declaration re-decides every open PR, though the lock is unchanged", async () => {
+  const p = driftBase();
+  const s = stubRepo({ refs: { p0: p, c1: prFiles(p, { [OVERLAY_FILE]: OVERLAY_MD }) }, branch: "c1", commits: { c1: "p0" }, open: [{ number: 5, head: { sha: "h5" } }] });
+  assert.deepEqual((await watchMain({ gh: s.gh, repo: "o/r", event: pushEvent("c1") })).fanned, [5]);
+  assert.equal(s.posted[0].state, "pending");
+});
+
+// The default branch's own run, held to its own commit's lock.
+const SHA_M = "e".repeat(40);
+const mainRun = (id, over = {}) => ({ ...run(id, SHA_M, over), event: "push", head_branch: "main", head_repository: { full_name: "o/r" }, ...(over.sha ? { head_sha: over.sha } : {}) });
+const onMain = async (r, { files = driftBase(), more = [], ...rest } = {}) => {
+  const s = stubRepo({ refs: { [SHA_M]: files }, branch: SHA_M, runs: [r, ...more], ...rest });
+  const { zip, zipUrl, ...wr } = r;
+  const out = await reconcileMain({ gh: s.gh, repo: "o/r", event: { workflow_run: wr, repository: { default_branch: "main" } } });
+  return { ...out, posted: s.posted, issues: s.posted.filter((x) => x.path === "repos/o/r/issues") };
+};
+const openIssue = (id, attempt = 1) => ({ number: 70, body: `x\n<!-- acceptance-main: run ${id} attempt ${attempt} -->` });
+
+test("default branch: a full run that accounts for every locked test opens nothing", async () => {
+  const r = await onMain(mainRun(20, { zip: evidenceZip(driftBase()) }));
+  assert.equal(r.state, "success");
+  assert.deepEqual(r.posted, []);
+});
+
+test("default branch: a green run holding a broken pending failure opens one issue, and a second adds to it", async () => {
+  const rows = [[CANARY, "pass", "canary"], [T["PI-1"], "fail-outside"], [T["PI-2"], "pending"], [T["MNC-1"], "pass"], [D1, "pending"], [D2, "pass"]];
+  const zip = evidenceZip(driftBase(), rows);
+  const r = await onMain(mainRun(20, { zip }));
+  assert.equal(r.issues.length, 1);
+  assert.deepEqual(r.issues[0].labels, [MAIN_LABEL]);
+  assert.match(r.issues[0].body, /PI-1.*outside its obligation/);
+  const again = await onMain(mainRun(21, { zip }), { issues: [openIssue(20)] });
+  assert.equal(again.issues.length, 0);
+  assert.match(again.posted.find((x) => x.patch).body, /run 21 attempt 1/);
+});
+
+test("default branch: missing reports are a problem unless a pull request's run on the identical tree is proved", async () => {
+  const files = driftBase();
+  const reports = evidenceFor(files).reports.map((x) => ({ ...x, config: { metadata: { ci: { commitHash: MERGE } } } }));
+  const prRun = run(9, HEAD, { zip: zipOf(reports.map((x, i) => [`r${i}.json`, JSON.stringify(x)])) });
+  const merged = { [SHA_M]: { number: 3, merge_commit_sha: SHA_M, head: { sha: HEAD } } };
+  const trees = (a, b) => ({ [SHA_M]: { tree: { sha: a } }, [MERGE]: { tree: { sha: b } } });
+  const proved = await onMain(mainRun(20), { more: [prRun], merged, gitCommits: trees("t1", "t1") });
+  assert.equal(proved.state, "success");
+  assert.match(proved.from, /run 9/);
+  for (const opts of [{ more: [prRun], merged, gitCommits: trees("t1", "t2") }, { more: [], merged, gitCommits: trees("t1", "t1") }, { more: [prRun], gitCommits: trees("t1", "t1") }]) {
+    const r = await onMain(mainRun(20), opts);
+    assert.equal(r.issues.length, 1);
+    assert.match(r.issues[0].body, /no acceptance results artifact/);
+  }
+});
+
+test("default branch: a failed run is reported; a cancelled one only when no newer commit's run replaced it", async () => {
+  assert.match((await onMain(mainRun(20, { conclusion: "failure" }))).issues[0].body, /concluded failure/);
+  const cancelled = mainRun(20, { conclusion: "cancelled" });
+  assert.equal((await onMain(cancelled)).issues.length, 1);
+  const newer = mainRun(21, { at: "2026-01-01T00:05:00Z", sha: "9".repeat(40), status: "in_progress", conclusion: null });
+  const r = await onMain(cancelled, { more: [newer] });
+  assert.equal(r.replacedBy, 21);
+  assert.deepEqual(r.posted, []);
+});
+
+test("default branch: only a later run, or a later attempt, that accounts for every test closes the issue", async () => {
+  const zip = evidenceZip(driftBase());
+  const closes = async (r, issue) => (await onMain(r, { issues: [issue] })).posted.some((x) => x.patch && x.state === "closed");
+  assert.equal(await closes(mainRun(21, { zip }), openIssue(20)), true);
+  assert.equal(await closes(mainRun(20, { zip, attempt: 2 }), openIssue(20, 1)), true);
+  assert.equal(await closes(mainRun(19, { zip }), openIssue(20)), false);
+  assert.equal(await closes(mainRun(20, { zip }), openIssue(20)), false);
+});
+
+test("default branch: nothing is read past the overlay without the declaration, and another branch's or event's run is ignored", async () => {
+  assert.equal((await onMain(mainRun(20), { files: driftBase({ [OVERLAY_FILE]: OVERLAY_MD }) })).state, null);
+  assert.equal((await onMain({ ...mainRun(20), head_branch: "feature" })).state, null);
+  assert.equal((await onMain({ ...mainRun(20), event: "pull_request" })).state, null);
+});
+
+test("wiring: only the default branch's Build completion reaches the job that may write an issue", () => {
+  const candidates = [join(here, "../../.github/workflows/review-gate.yml"), join(here, "../../../.github/workflows/review-gate.yml")];
+  const yml = readFileSync(candidates.find((p) => existsSync(p) && /review-gate\.mjs/.test(readFileSync(p, "utf8"))), "utf8");
+  const job = (name) => yml.split(new RegExp(`^  ${name}:$`, "m"))[1].split(/^  [\w-]+:$/m)[0];
+  const cond = (j) => j.match(/^    if: (.+)$/m)[1];
+  assert.match(cond(job("gate")), /github\.event\.workflow_run\.event != 'push'/);
+  const main = job("reconcile-main");
+  for (const c of ["github.event_name == 'workflow_run'", "github.event.workflow_run.event == 'push'", "github.event.workflow_run.head_branch == github.event.repository.default_branch"]) assert.ok(cond(main).includes(c), c);
+  for (const p of ["contents: read", "pull-requests: read", "actions: read", "issues: write"]) assert.ok(main.includes(`      ${p}\n`), p);
+  assert.ok(!/statuses:|contents: write/.test(main));
+  // Its runs share one issue, so they take turns, and no waiting verdict is dropped (PR #381 round 1).
+  assert.match(main, /^    concurrency:\n      group: review-gate-reconcile-main\n      queue: max\n/m);
+  assert.ok(!/cancel-in-progress/.test(main));
+  assert.match(job("gate"), /issues: read/);
 });

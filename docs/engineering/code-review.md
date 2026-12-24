@@ -339,13 +339,19 @@ instead. The full reasoning is in
 - Do tests prove the **general invariant**, not just the reported example, with
   negative cases? Run via the repo runners (never raw `node --test`)?
 - Regression fixtures added for the bug class?
+- Was each new test **seen to fail** with its behaviour broken, is it the cheapest
+  that shows it, and would the break matter? Say so when a test only passes, or
+  repeats a cheaper one ([`test-worth.md`](test-worth.md)).
+- For each test **removed**, does the pull request name the question it failed and,
+  for a duplicate, the remaining test seen to fail on the same faults?
 - Does the diff change, skip, unmap or weaken a **locked acceptance test**,
   helper or fixture? That needs both assessors' amendment, whatever else the
   round decides ([`planning-contract.md`](../ai-context/planning-contract.md), section 9).
 - If this fixes a **recurring** pattern (a second occurrence of something
   already in [`known-failure-patterns.md`](../ai-context/known-failure-patterns.md)),
   did the fix add a deterministic CI guard
-  (`.github/workflows/build.yml`) rather than just a one-off correction or a
+  (`.github/workflows/build.yml`; in KITT when any product could use it,
+  [`test-worth.md`](test-worth.md#what-continuous-integration-owes)) rather than just a one-off correction or a
   stronger doc warning? A doc reminder didn't stop the `api-zod` codegen-revert
   mistake from recurring once already; a mechanical check can't be skipped by
   not reading the doc. See
