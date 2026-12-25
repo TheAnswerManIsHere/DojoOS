@@ -430,6 +430,15 @@ when the second, weighted by how likely he is to choose otherwise, is the
 larger. `/maintenance`'s count of decisions he reversed is what tunes this.
 **A question about scope is never under this test**: what to build is his.
 
+**A question about a test is never his** (David, 2026-12-24: *"Please stop
+asking me about tests. I really have no idea what the right answer is to any
+of your questions. These are all technical issues. You should be figuring this
+out. If you need a second opinion, feel free to ask Astra."*). What a test
+checks, how and where, whether it is repaired, added or removed, and what to do
+when a reviewer refuses it are the agent's to settle, with Astra as the second
+opinion, and are reported as outcomes. What the product should do, and what a
+plan item promises, stay his.
+
 ## Mid-build ambiguity: pause and ask
 
 If you hit **product** ambiguity *while implementing* — a choice that affects

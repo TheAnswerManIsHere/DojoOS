@@ -541,8 +541,9 @@ assessor** each read the same findings, agreed intent and revision separately.
   lock** (`planning-contract.md`, section 9): a change to a locked acceptance
   test fails it without both assessors' agreement to that exact change, and
   neither the waiver nor an exempt class opens the lock. **Three refusals
-  over one requirement stop the work**: whether it is worth keeping there is
-  a 🛑 for David before a fourth version (same section).
+  over one requirement stop the patching**: I ask Astra what would satisfy it,
+  then decide, and record any gap I leave (same section). No question about a
+  test is David's.
 - **The dispatch refuses unless the tree is at the reviewed commit and
   clean.** No clock stops a loop; flip conditions **name an observable**.
 

@@ -569,17 +569,19 @@ fixes, or Trivial, Documentation, sync and registry PRs.
   the override and the dissent are recorded in KITT's decisions log). A change to **what an item means** is scope
   and stays his; the assessors refuse it. No review class and no waiver
   opens the lock.
-- **Three refusals over one requirement make it David's question** (David,
-  2026-12-24, his Q7: 1). When a change to locked tests has been refused on
-  three heads, by either assessor, and each refusal comes back to the same
-  requirement, no fourth version is pushed. The builder asks him, as a 🛑,
-  whether that requirement is worth keeping there: what it protects, what
-  else already protects it, what the three versions cost, and a
-  recommendation. What counts is the requirement the refusals rest on, not
-  the fault each one found: three different holes in one promise are three
-  refusals over that promise. His answer goes into the oracle, quoted,
-  before the next version, and the count starts again. It
-  bounds no review loop, and a refusal over anything else does not count.
+- **Three refusals over one requirement stop the patching** (David,
+  2026-12-24). When a change to locked tests has been refused on three heads,
+  by either assessor, and each refusal comes back to the same requirement,
+  another patch of the same version is not pushed. The builder asks Astra one
+  focused question: what would satisfy the requirement, and whether something
+  cheaper should hold it. Then it decides: add a test beside the old one and
+  leave the old one alone, hold the requirement in a cheaper test, or take the
+  change out and record the gap. **It is never a question for David**: he
+  answers none about tests (`agent-working-rules.md`, *Which question is
+  his*). What counts is the requirement the refusals rest on, not the fault
+  each one found: three different holes in one promise are three refusals over
+  that promise. It bounds no review loop, and a refusal over anything else does
+  not count.
 - **A plan revision is admitted before it is built on.** A revised plan
   David approves gets a revised acceptance PR that maps and tests what
   changed. Until it merges, a PR citing the new digest fails.
