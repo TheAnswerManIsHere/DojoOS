@@ -186,6 +186,12 @@ confirm where I put it and treat it as binding.
     *Directions to David name the place in full*.
 17. **Every time he reads is in Mountain time, never UTC**
     ([`agents-core.md`](agents-core.md), *Working agreement with David*).
+18. **What he must do himself comes one thing at a time**: the next is given
+    only when the last is complete, never as a list, and the rest are at most
+    counted. Several of them waiting are one banner for the first, not one
+    each. The rule is
+    [`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md),
+    *One thing at a time*.
 
 ## Advice is independent, or it is worthless
 

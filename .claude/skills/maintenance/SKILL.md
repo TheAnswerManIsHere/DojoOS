@@ -245,8 +245,8 @@ records. From the merged-PR list for the window:
   observable, not recalled: a PR merged in the window changed the `models`
   block of `.agents/machinery.json`, `AGENT_TIERS` in `machinery.mjs` (which
   tier a role runs as), the `model` key of `.claude/settings.json`, or the model ID `claude-core.md` names in *Model,
-  cost, and routing*. When one did, the report's closing 🛑 list asks David
-  to type `/doctor prompt-audit` in a session running on the new model. It
+  cost, and routing*. When one did, David is asked, as a hand action of its own
+  (*Report delivery*), to type `/doctor prompt-audit` in a session running on the new model. It
   checks `CLAUDE.md` and the skills against the model running it and changes
   nothing until told, and it is his to type: the harness refuses it from
   the Skill tool, and its workflow is not to be copied by hand. Its findings
@@ -322,7 +322,8 @@ it doesn't cover: **closed-but-unmerged** PR branches, and branches with
    environment reaches branch deletion (`git push --delete` hangs on this
    repo's proxy, and there is no GitHub MCP delete-branch call), so the
    list is always for David to act on via GitHub's own branch-list trash
-   icon.
+   icon: one hand action (*Report delivery*), a single visit to the branches
+   page that names every branch to delete.
 4. If nothing's found beyond `main`, exempt branches, and active work, one
    line: "branch hygiene: clean, N branches total, all active or exempt."
 
@@ -494,6 +495,9 @@ list at the end, each under its ID per the question-ID rule (`claude-core.md`, i
 with the hand-back's plain-English summary directly above that list
 (`claude-core.md`, *A reversible choice proceeds, and every hand-back says what it did*, rule 2), and the list itself under a 🛑
 banner, since it waits on him (interaction rule 6).
+**What he must do by hand is not in that list**: the banner gives the first
+such action and counts the rest, and each next one follows when the last is
+done (`claude-core.md`, interaction rule 18).
 If the report is substantial, also publish it as an Artifact page — the chat
 message remains the canonical copy. This is a maintenance-skill rule;
 `claude-core.md` Pull requests rule 5 covers UAT sections, not maintenance

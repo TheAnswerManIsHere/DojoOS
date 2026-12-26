@@ -690,6 +690,22 @@ hand-back to David, which is each agent's own enactment (Claude Code: its
 core, *A reversible choice proceeds, and every hand-back says what it did*,
 rule 2 — a sentence or two, saying only what he must know or do).
 
+## One thing at a time (David, 2026-12-26)
+
+*"Whenever there are things for us to do together you must always give them to
+me one at a time until each one is complete. Never give me a list of 5 things
+to do. Once one is complete, we go on to the next always together, always
+step-by-step."*
+
+- **A message asks David to do one thing**: one sign-in, one approval, one
+  screen's worth of setup. The next is given when he says that one is done, or
+  when the agent has checked it itself.
+- **What comes after is not listed.** Saying how many are left is enough. He
+  gets the whole list only when he asks for it.
+- **The agent picks the order**, putting first whatever unblocks the most.
+- It covers what he does with his hands. Questions that need his decision
+  keep their own rules, and a UAT run already goes a step at a time.
+
 ## Directions to David name the place in full (David, 2026-11-26)
 
 Every instruction that sends David somewhere, or asks him to copy something,
