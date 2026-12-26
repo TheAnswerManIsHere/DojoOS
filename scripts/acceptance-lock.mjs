@@ -111,6 +111,11 @@ export function parseOverlay(md) {
     // Safe only where every locked test runs on every push to the default
     // branch; any other value is off.
     drift: /^\W*disjoint\b/i.test(get("Lock drift") ?? ""),
+    // Optional (David, 2026-12-25): `release` means a PR owes no results. The
+    // locked tests run whole on the default branch, on a schedule or when
+    // asked, and a release needs a green run of its commit. What a PR may
+    // change in the lock, and what it delivers, is judged as ever.
+    release: /^\W*release\b/i.test(get("Evidence due") ?? ""),
   };
   const missing = ["productPaths", "fixture", "workflow", "artifact"].filter((k) => (Array.isArray(out[k]) ? !out[k].length : !out[k]));
   out.problems = missing.map((k) => `the overlay's *Acceptance lock* section declares no ${{ productPaths: "Product paths", fixture: "Acceptance fixture", workflow: "Evidence workflow", artifact: "Evidence artifact" }[k]}`);
@@ -685,7 +690,8 @@ export function decideAcceptance(a, { body = "", comments = [], exempt = null } 
   if (runsChanged && !product) lines.push("- Execution paths changed: the head's evidence must still cover every locked test.");
   const touched = product || runsChanged || a.changed.some((p) => p.startsWith(MANIFEST_DIR)) || changes.length > 0;
   let pending = false;
-  if (touched) {
+  if (touched && ov.release) lines.push("- Execution: not run on this PR. The locked tests run whole on the default branch, and a release needs them green.");
+  else if (touched) {
     let r = reconcile(resultManifests, a.evidence, { expectedHash: resultLock, workflow: ov.workflow });
     if (ov.drift && namesOlderLock(a.evidence, resultLock)) {
       const kept = keptEvidence(a);

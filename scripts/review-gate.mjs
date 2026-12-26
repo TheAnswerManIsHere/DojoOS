@@ -591,9 +591,9 @@ export async function readAcceptance(gh, repo, pull, baseSha) {
     base: treeOf(base, { complete: false }),
     result: treeOf(result, { complete: false }),
     changed: [...changed].sort(),
-    evidence: await readEvidence(gh, repo, pull.head.sha, overlay),
+    evidence: overlay.release ? null : await readEvidence(gh, repo, pull.head.sha, overlay),
   };
-  if (overlay.drift && namesOlderLock(facts.evidence, lockHash(facts.result, overlay))) {
+  if (!overlay.release && overlay.drift && namesOlderLock(facts.evidence, lockHash(facts.result, overlay))) {
     facts.tested = await readTested(gh, repo, { reports: facts.evidence.reports, head: pull.head.sha, headRepo, baseSha, changed, base, result, overlay });
   }
   return facts;
@@ -663,7 +663,7 @@ export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () =
 
 /**
  * On every push to the default branch: if the lock changed, or the overlay
- * stopped keeping results across a disjoint change, set every open PR's
+ * withdrew `Lock drift: disjoint` or `Evidence due: release`, set every open PR's
  * status pending and re-run the gate for each in its own concurrency
  * group (a workflow dispatch); then audit the merged commit's changes to its
  * parent's locked set, opening one issue for a change that is neither a
@@ -686,14 +686,16 @@ export async function watchMain({ gh, repo, event, targetUrl = undefined, log = 
   const [p, c] = await loadLockFiles(gh, [{ repo, ref: parent }, { repo, ref: sha }], overlay);
   const audit = auditMerge(treeOf(p, { complete: false }), treeOf(c, { complete: false }), overlay);
   const fanned = [];
-  // A success may rest on kept results, so withdrawing the rule re-decides it.
-  const driftOff = !overlay.drift && Boolean(parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, parent))).drift);
-  if (audit.lockBefore !== audit.lockAfter || driftOff) {
+  // A success may rest on kept results, or on owing none, so withdrawing
+  // either rule re-decides it.
+  const was = parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, parent)));
+  const ruleOff = (!overlay.drift && Boolean(was.drift)) || (!overlay.release && Boolean(was.release));
+  if (audit.lockBefore !== audit.lockAfter || ruleOff) {
     const open = await gh.all(`repos/${repo}/pulls?state=open&base=${enc(branch)}&per_page=100`);
     // Pending first, for every PR, before any re-evaluation: a success
     // decided against the old lock stops standing at once.
     for (const pr of open) {
-      await gh.post(`repos/${repo}/statuses/${pr.head.sha}`, { state: "pending", context: CONTEXT, description: `${driftOff ? "lock rule" : "lock"} changed on ${branch} (${short(audit.lockAfter)}); re-evaluating`, target_url: targetUrl });
+      await gh.post(`repos/${repo}/statuses/${pr.head.sha}`, { state: "pending", context: CONTEXT, description: `${ruleOff ? "lock rule" : "lock"} changed on ${branch} (${short(audit.lockAfter)}); re-evaluating`, target_url: targetUrl });
     }
     for (const pr of open) {
       await gh.post(`repos/${repo}/actions/workflows/review-gate.yml/dispatches`, { ref: branch, inputs: { pr: String(pr.number) } });
@@ -738,6 +740,9 @@ export async function watchMain({ gh, repo, event, targetUrl = undefined, log = 
   return { fanned, issue, audit };
 }
 
+// The runs that hold every locked test under `Evidence due: release`.
+const FULL_RUN_EVENTS = new Set(["schedule", "workflow_dispatch"]);
+
 // The newest failing run an open issue answers for, in its body.
 const MAIN_MARK = /<!-- acceptance-main: run (\d+) attempt (\d+) -->/;
 
@@ -762,7 +767,8 @@ export async function reusedEvidence(gh, repo, sha, overlay) {
 
 /**
  * When the evidence workflow completes for a push to the default branch, and
- * the overlay there declares `Lock drift: disjoint`: judge the run against
+ * the overlay there declares `Lock drift: disjoint`, or for a scheduled or
+ * requested run there under `Evidence due: release`: judge the run against
  * that commit's own lock, as a PR's is judged. A PR may merge without having
  * run an unrelated changed test, so this is where that test is first held to.
  * A problem opens one issue, or updates the open one; only a later run (or a
@@ -771,18 +777,21 @@ export async function reusedEvidence(gh, repo, sha, overlay) {
 export async function reconcileMain({ gh, repo, event, log = () => {} }) {
   const run = event.workflow_run;
   const branch = event.repository?.default_branch;
-  if (run?.event !== "push" || !branch || run.head_branch !== branch || (run.head_repository && run.head_repository.full_name !== repo)) {
-    log("not a default-branch push run; nothing to reconcile");
+  if (!(run?.event === "push" || FULL_RUN_EVENTS.has(run?.event)) || !branch || run.head_branch !== branch || (run.head_repository && run.head_repository.full_name !== repo)) {
+    log("not a default-branch run; nothing to reconcile");
     return { state: null };
   }
   const sha = run.head_sha;
   const overlay = parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, sha)));
-  if (!overlay.enabled || !overlay.drift || run.name !== overlay.workflow) {
-    log("the overlay does not declare `Lock drift: disjoint` for this workflow; nothing to reconcile");
+  // Under `Evidence due: release` a push runs no locked test; the scheduled and
+  // requested runs do. Otherwise every push does, and no other run counts.
+  const due = overlay.release ? FULL_RUN_EVENTS.has(run.event) : overlay.drift && run.event === "push";
+  if (!overlay.enabled || !due || run.name !== overlay.workflow) {
+    log("the overlay does not make this run answer for the locked tests; nothing to reconcile");
     return { state: null };
   }
   const attempt = run.run_attempt ?? 1;
-  if (run.conclusion === "cancelled") {
+  if (run.conclusion === "cancelled" && !overlay.release) {
     const later = ((await gh.get(`repos/${repo}/actions/runs?branch=${enc(branch)}&event=push&per_page=100`)).workflow_runs ?? [])
       .find((r) => r.name === overlay.workflow && r.head_sha !== sha && t(r.created_at) > t(run.created_at));
     if (later) {
@@ -795,7 +804,9 @@ export async function reconcileMain({ gh, repo, event, log = () => {} }) {
   try {
     const [files] = await loadLockFiles(gh, [{ repo, ref: sha }], overlay);
     let evidence = await readRun(gh, repo, { ...run, status: "completed" }, overlay);
-    if (evidence.conclusion === "success" && !evidence.reports.length) {
+    // A complete run answers with its own reports or fails: only a push, which
+    // may have skipped the suites, can stand on a pull request's.
+    if (!overlay.release && evidence.conclusion === "success" && !evidence.reports.length) {
       const reused = await reusedEvidence(gh, repo, sha, overlay);
       if (reused) {
         evidence = reused;
@@ -829,7 +840,7 @@ export async function reconcileMain({ gh, repo, event, log = () => {} }) {
     ...shown.map((p) => `- ${p}`),
     ...(out.problems.length > shown.length ? [`- and ${out.problems.length - shown.length} more`] : []),
     "",
-    "A pull request can merge before it has run an unrelated locked test that changed (*Lock drift*, `planning-contract.md` section 9), so two changes that clash are first seen here. Fix it forward or revert. A later run on this branch that accounts for every locked test closes this issue; nothing else does.",
+    "A pull request can merge before every locked test has run on it (*Evidence due* and *Lock drift*, `planning-contract.md` section 9), so a break is first seen here. No release goes out until it is fixed forward or reverted. A later run on this branch that accounts for every locked test closes this issue; nothing else does.",
     "",
     `<!-- acceptance-main: run ${run.id} attempt ${attempt} -->`,
   ].join("\n");
@@ -863,6 +874,17 @@ export function prNumber(eventName, event) {
   return null;
 }
 
+/**
+ * What an event asks for: `watch` the default branch, `reconcile` a completed
+ * run on it with the lock, or evaluate a pull request. A manual run of the gate
+ * itself is a pull request's; a manual run of Build arrives as `workflow_run`.
+ */
+export function route(name, event) {
+  if (name === "push") return "watch";
+  const ran = name === "workflow_run" ? event.workflow_run?.event : null;
+  return ran === "push" || FULL_RUN_EVENTS.has(ran) ? "reconcile" : "pull-request";
+}
+
 async function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
   const repo = process.env.GITHUB_REPOSITORY;
@@ -872,12 +894,13 @@ async function main() {
     console.log(text);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
   };
-  if (process.env.GITHUB_EVENT_NAME === "push") {
+  const todo = route(process.env.GITHUB_EVENT_NAME, event);
+  if (todo === "watch") {
     const w = await watchMain({ gh, repo, event, targetUrl, log: console.log });
     summarise([`## Review gate — push to \`${short(event.after ?? "")}\``, "", `Re-evaluating: ${w.fanned.length ? w.fanned.map((n) => `#${n}`).join(", ") : "none"}.`, w.issue ? `Opened issue #${w.issue.number}.` : "No audit issue."].join("\n"));
     return;
   }
-  if (process.env.GITHUB_EVENT_NAME === "workflow_run" && event.workflow_run?.event === "push") {
+  if (todo === "reconcile") {
     const m = await reconcileMain({ gh, repo, event, log: console.log });
     summarise([`## Acceptance lock — \`${short(event.workflow_run.head_sha ?? "")}\` on the default branch`, "", m.state === null ? "Nothing to reconcile." : m.state === "success" ? `Every locked test is accounted for (${m.from}).` : `Issue #${m.issue.number}:\n${m.problems.map((p) => `- ${p}`).join("\n")}`].join("\n"));
     return;
