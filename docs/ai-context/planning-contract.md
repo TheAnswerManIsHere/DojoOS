@@ -560,7 +560,8 @@ fixes, or Trivial, Documentation, sync and registry PRs.
 - **Each implementation PR delivers one increment.** It carries
   `Acceptance: <feature> increment <k>`. It promotes that increment's items
   to `required`, sets `builtThrough: k`, and merges only when those items'
-  tests, and every earlier increment's, pass.
+  tests, and every earlier increment's, pass (under *Evidence due: release*,
+  below, the results are owed before a release instead).
 - **Once merged, the tests are locked.** Changing, deleting, skipping or
   unmapping one, or weakening a listed helper or the acceptance fixture,
   merges only with **both assessors' explicit agreement to that exact
@@ -652,6 +653,23 @@ labelled `acceptance-lock: default branch`. Only a later run that accounts for
 every locked test closes it. Whoever sees that issue fixes forward or reverts
 before other work on the feature it names. Removing the line re-decides every
 open PR at once.
+
+**`Evidence due: release` is optional, and off when absent** (David,
+2026-12-25). It says a pull request owes no locked-test results: the locked
+tests run whole on the default branch, on a schedule and on request, and
+**no release goes out without a complete green run of its exact commit**.
+Declare it only where the default branch is not production, a release is a
+separate step, and the evidence workflow has those two triggers. Under it:
+
+- The gate still refuses a change to a locked test without both assessors'
+  agreement, and still judges delivery: the right increment, its items
+  promoted, `builtThrough` advanced. Only the wait for results is gone.
+- The builder runs the increment's own tests before opening the PR, and says
+  so in it. An item is `required` on that word until a full run proves it.
+- Each scheduled or requested run on the default branch is judged against its
+  commit's lock. A failure opens the `acceptance-lock: default branch` issue.
+  It holds a release, and holds no merge.
+- `Lock drift` has nothing to keep and is not declared beside it.
 
 The fixture implements the obligation-step rule: a `pending` test is marked
 expected to fail, and must fail inside `test.step("<item id> obligation")`

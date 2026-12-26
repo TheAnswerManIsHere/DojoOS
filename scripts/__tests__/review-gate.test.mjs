@@ -7,7 +7,7 @@ import { deflateRawSync } from "node:zlib";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  decide, evaluate, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT, unzip, watchMain, reconcileMain, readTested,
+  decide, evaluate, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT, unzip, watchMain, reconcileMain, route, readTested,
 } from "../review-gate.mjs";
 import { parseOverlay, lockHash, lockedChanges, lockedDiffHash, treeOf, AUDIT_LABEL, MAIN_LABEL } from "../acceptance-lock.mjs";
 
@@ -1511,13 +1511,78 @@ test("wiring: only the default branch's Build completion reaches the job that ma
   const yml = readFileSync(candidates.find((p) => existsSync(p) && /review-gate\.mjs/.test(readFileSync(p, "utf8"))), "utf8");
   const job = (name) => yml.split(new RegExp(`^  ${name}:$`, "m"))[1].split(/^  [\w-]+:$/m)[0];
   const cond = (j) => j.match(/^    if: (.+)$/m)[1];
-  assert.match(cond(job("gate")), /github\.event\.workflow_run\.event != 'push'/);
+  const events = `contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event.workflow_run.event)`;
+  assert.ok(cond(job("gate")).includes(`!${events}`));
   const main = job("reconcile-main");
-  for (const c of ["github.event_name == 'workflow_run'", "github.event.workflow_run.event == 'push'", "github.event.workflow_run.head_branch == github.event.repository.default_branch"]) assert.ok(cond(main).includes(c), c);
+  for (const c of ["github.event_name == 'workflow_run'", events, "github.event.workflow_run.head_branch == github.event.repository.default_branch"]) assert.ok(cond(main).includes(c), c);
   for (const p of ["contents: read", "pull-requests: read", "actions: read", "issues: write"]) assert.ok(main.includes(`      ${p}\n`), p);
   assert.ok(!/statuses:|contents: write/.test(main));
   // Its runs share one issue, so they take turns, and no waiting verdict is dropped (PR #381 round 1).
   assert.match(main, /^    concurrency:\n      group: review-gate-reconcile-main\n      queue: max\n/m);
   assert.ok(!/cancel-in-progress/.test(main));
   assert.match(job("gate"), /issues: read/);
+});
+
+// ── `Evidence due: release`: a PR owes no results; the full run answers ──────
+// (David, 2026-12-25.) The locked tests run whole on the default branch.
+
+const RELEASE_MD = OVERLAY_MD.replace("- Evidence artifact: `acceptance-results`", "- Evidence artifact: `acceptance-results`\n- Evidence due: release");
+const releaseBase = (over = {}) => driftBase({ [OVERLAY_FILE]: RELEASE_MD, ...over });
+const releasePr = async (changes) => {
+  const base = releaseBase();
+  const s = stubRepo({
+    refs: { b0: base, [HEAD]: prFiles(base, changes) }, branch: "b0",
+    pr: { head: HEAD, body: deliveryBody(1), files: Object.keys(changes), comments: [] }, runs: [],
+  });
+  return (await evaluate({ gh: s.gh, repo: "o/r", pr: 1 })).out;
+};
+
+test("release: a PR with no Build results passes, and says its tests did not run here", async () => {
+  const r = await releasePr(increment1());
+  passes(r);
+  assert.match(r.lines.join("\n"), /not run on this PR/);
+});
+
+test("release: a changed locked test still needs both assessors, and delivery is still judged", async () => {
+  fails(await releasePr({ ...increment1(), [DRAW_SPEC]: "draw weakened" }), /without both assessors' agreement/);
+  const { [Object.keys(increment1()).find((p) => p.endsWith(".json"))]: _, ...undelivered } = increment1();
+  fails(await releasePr(undelivered), /must set builtThrough/);
+});
+
+test("release: the scheduled and requested runs answer for the lock on the default branch, a push does not", async () => {
+  const files = releaseBase();
+  const full = (id, event, over) => ({ ...mainRun(id, over), event });
+  const on = (wr) => onMain(wr, { files });
+  for (const event of ["schedule", "workflow_dispatch"]) {
+    assert.equal((await on(full(20, event, { zip: evidenceZip(files) }))).state, "success", event);
+    assert.equal((await on(full(20, event, { conclusion: "failure" }))).state, "failure", event);
+  }
+  assert.equal((await on(full(20, "push", { conclusion: "failure" }))).state, null);
+  assert.equal((await onMain(full(20, "schedule", { conclusion: "failure" }))).state, null, "without the declaration a scheduled run answers for nothing");
+});
+
+test("release: a complete run's completion is routed to the lock, and a manual gate run stays a pull request's", () => {
+  for (const event of ["push", "schedule", "workflow_dispatch"]) assert.equal(route("workflow_run", { workflow_run: { event } }), "reconcile", event);
+  assert.equal(route("workflow_run", { workflow_run: { event: "pull_request" } }), "pull-request");
+  assert.equal(route("workflow_dispatch", { inputs: { pr: "5" } }), "pull-request");
+  assert.equal(route("push", {}), "watch");
+});
+
+test("release: a complete run with no reports fails, even beside a pull request's on the identical tree", async () => {
+  const files = releaseBase();
+  const reports = evidenceFor(files).reports.map((x) => ({ ...x, config: { metadata: { ci: { commitHash: MERGE } } } }));
+  const prRun = run(9, HEAD, { zip: zipOf(reports.map((x, i) => [`r${i}.json`, JSON.stringify(x)])) });
+  const merged = { [SHA_M]: { number: 3, merge_commit_sha: SHA_M, head: { sha: HEAD } } };
+  const r = await onMain({ ...mainRun(20), event: "schedule" }, { files, more: [prRun], merged, gitCommits: { [SHA_M]: { tree: { sha: "t1" } }, [MERGE]: { tree: { sha: "t1" } } } });
+  assert.equal(r.state, "failure");
+  assert.match(r.problems.join("\n"), /no acceptance results artifact/);
+});
+
+test("release: withdrawing the declaration re-decides every open PR, for either policy it returns to", async () => {
+  for (const md of [OVERLAY_MD, DRIFT_MD]) {
+    const p = releaseBase();
+    const s = stubRepo({ refs: { p0: p, c1: prFiles(p, { [OVERLAY_FILE]: md }) }, branch: "c1", commits: { c1: "p0" }, open: [{ number: 5, head: { sha: "h5" } }] });
+    assert.deepEqual((await watchMain({ gh: s.gh, repo: "o/r", event: pushEvent("c1") })).fanned, [5]);
+    assert.equal(s.posted[0].state, "pending");
+  }
 });
