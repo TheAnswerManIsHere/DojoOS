@@ -35,9 +35,12 @@ PRs") — the discipline stays visible, the report stays short.
 ## 1. Dependabot queue triage
 
 1. List open PRs with the `dependencies` label
-   (`mcp__github__list_pull_requests`, small batches).
-2. For each PR, check CI status via a single `pull_request_read` call
-   (`minimal_output: true` where possible).
+   (`gh api "repos/{owner}/{repo}/issues?labels=dependencies"`, small batches,
+   keeping only the entries that have a `pull_request` key: this endpoint
+   lists issues too).
+2. For each PR, read its current head (`gh api
+   repos/{owner}/{repo}/pulls/<n> --jq .head.sha`), then that commit's checks
+   (`gh api repos/{owner}/{repo}/commits/<sha>/check-runs`).
 3. **Grouped minor/patch PRs with green CI → squash-merge them** (the
    general self-merge rule in CLAUDE.md's close-out contract). If CI is red,
    diagnose briefly: a flaky run gets one re-trigger; a real
@@ -94,7 +97,7 @@ triggers the manual path.
 
 ## 3. CI health on main
 
-- Pull recent workflow runs on `main` (`mcp__github__actions_list`).
+- Pull recent workflow runs on `main` (`gh api repos/{owner}/{repo}/actions/runs?branch=main`).
 - Report: pass rate over the window, any failing or flaky jobs (same job
   failing then passing on re-run = flaky — name it), and unusually slow
   runs. A flaky test that shows up twice across maintenance runs should
@@ -288,7 +291,7 @@ PR's branch cleans up on its own — this section exists for the two shapes
 it doesn't cover: **closed-but-unmerged** PR branches, and branches with
 **no PR at all**.
 
-1. `mcp__github__list_branches`, paginated. Skip `main`, any branch
+1. `gh api repos/{owner}/{repo}/branches`, paginated. Skip `main`, any branch
    matching `plan-review/<slug>-combined`, and any `prototype/<feature>`
    branch the consumer's *Feature phases* registry names outright — the
    last is a feature in prototype phase under the branch regime, which by
@@ -300,9 +303,12 @@ it doesn't cover: **closed-but-unmerged** PR branches, and branches with
    commit only the branch itself retains. Never a deletion candidate, full
    stop, regardless of age.
 2. For everything else, check PR state
-   (`mcp__github__list_pull_requests` with `head:owner:branch`,
-   `state: all`) rather than trusting the branch-list page's own PR-status
-   icon — a branch can carry more than one PR over its life, and the UI
+   (`gh api "repos/{owner}/{repo}/pulls?head=<owner>:<branch>&state=all"`,
+   both typed in: `<branch>` from the listing, because `gh` fills a literal
+   `{branch}` with the branch checked out here, and `<owner>` from
+   `gh api repos/{owner}/{repo} --jq .owner.login`, because after a transfer
+   the old owner's name finds nothing and says so with an empty list) rather than trusting the branch-list
+   page's own PR-status icon — a branch can carry more than one PR over its life, and the UI
    surfaces only one.
    - **Merged** → shouldn't exist if auto-delete is working. Report it as
      a signal the setting may have lapsed, not just a routine delete
@@ -342,9 +348,11 @@ reported** (item 6, below), never an open-ended "is the backlog still right?"
 
 1. **List every open issue, then sort it into three sets** — those
    carrying a `queue:` label, those carrying a `stage:` label, and **the
-   rest: issues carrying neither** (`mcp__github__list_issues`, paginated to
-   exhaustion, no label filter — a filtered fetch cannot return the
-   unlabelled set). **That unfiltered fetch names its `fields` and leaves out
+   rest: issues carrying neither** (`gh api repos/{owner}/{repo}/issues`,
+   paginated to exhaustion, no label filter — a filtered fetch cannot return
+   the unlabelled set). **Drop every entry that has a `pull_request` key
+   first**: this endpoint lists pull requests too, and an unlabelled one is
+   not a backlog item. **That unfiltered fetch names its fields (`--jq`) and leaves out
    `title` and `body`** — `number`, `user`, `labels` and the dates are what
    sorting needs — because it returns issues anyone can open, and item 2 is
    where an unlabelled one's text may be read. Bodies come afterwards: a

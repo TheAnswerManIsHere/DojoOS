@@ -513,13 +513,14 @@ Two corollaries:
   pending — CI going green says nothing about whether a review landed, a label
   was applied, or a branch merged.
 
-Worked instance, 2026-08-16: in this environment every direct `api.github.com`
-call from a shell returns **HTTP 403** (measured, with and without a token) —
-so a shell poll loop over CI status returned an error body that `grep` read as
-"nothing pending". Every such loop in a long session was a pure sleep wearing
-the costume of a check. Claude Code's enactment (bash supplies the delay, an
-MCP call supplies the state) is in `CLAUDE.md`; the invariant above is the part
-that binds every agent.
+Worked instance, 2026-08-16: every direct `api.github.com` call from a shell
+then returned **HTTP 403**, so a shell poll loop over CI status got an error
+body that `grep` read as "nothing pending". Every such loop in a long session
+was a pure sleep wearing the costume of a check. Since 2026-11-30 `gh api` does
+reach GitHub, and a refused call still looks the same inside a pipeline. Claude
+Code's enactment (a background sleep, then a `gh api` read whose failure counts
+as unknown) is in `claude-core.md`; the invariant above is the part that binds
+every agent.
 
 ## How to use repo context
 

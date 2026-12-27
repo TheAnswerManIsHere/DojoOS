@@ -1,35 +1,21 @@
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
 
-# Finding which test actually failed in CI — and why the obvious route is blocked
+# Finding which test actually failed in CI — read the whole log, not its tail
 
-**The problem.** `mcp__github__get_job_logs` returns the **tail** of a job's
-log, and this repo's `Test` job ends with the Postgres service container
-dumping its own output — hundreds of lines of expected
-`relation "stripe.…" does not exist` noise from tests that deliberately
-exercise failure paths. The `not ok N - <test name>` lines are in the middle,
-and the tail never reaches them however large you make it. `get_check_run`'s
-`output.text` is empty for this job, and `failed_only: true` returns the same
-drowned tail. **There is currently no MCP method that surfaces the failing
-assertion for this job.**
+**The problem.** A job's log ends with the noise of its service containers —
+hundreds of lines of expected errors from tests that exercise failure paths —
+so its tail never reaches the `not ok N - <test name>` lines in the middle.
 
-**The archive route works but is NOT available to you.** The run's full log
-archive (`actions_get` → `get_workflow_run_logs_url`, then download + `grep -rh
-"not ok [0-9]* - "`) does contain it, and the signed
-`results-receiver.actions.githubusercontent.com` URL is a blob host rather than
-`api.github.com`. But downloading it needs `curl`/`wget`, and
-KITT's former shell guard **refused those categorically** — no exception for
-argument shape or host (see `github-rest-api-blocked-from-bash.md`). Do not
-plan around this by reaching for the fetch anyway.
+**What to do.** Read the whole log and search it. This works from bash in a
+cloud session (measured 2026-12-27, on a private repository too):
 
-**What to do instead, in order:**
+```bash
+gh api repos/{owner}/{repo}/actions/jobs/{job_id}/logs > "$SCRATCH/job.log"
+grep -n -E "not ok [0-9]+ - |^.{29} +[0-9]+\) |Error:" "$SCRATCH/job.log"
+```
 
-1. **A repo script is no better off.** The shell guard that used to refuse a
-   directly-typed `curl` is gone (#89 cut), but nothing changed for this note:
-   the refusal was never what blocked the fetch — **the agent proxy is**, and it
-   answers a script's `curl` exactly as it answers a typed one. If this recurs,
-   the right fix is still a small committed script, and it still needs a
-   transport that works. That does not exist yet.
-2. **Otherwise ask David** when an ad-hoc fetch is genuinely needed.
+A job's id comes from `gh api repos/{owner}/{repo}/actions/runs/{run_id}/jobs`.
+An empty file is a failed read, not a log without failures.
 
 **Before concluding "unrelated flake": trace imports, don't grep the file.**
 A zero direct-reference count proves nothing. Most integration tests here import
@@ -52,5 +38,5 @@ timing margin, a shared fixture) rather than a shrug.
 `ERR_MODULE_NOT_FOUND`, which renders as a test failure and is not one. That
 produced a "5/5 failed under load" result that meant nothing.
 
-**Reference:** PR #498, issue #508, PR #509 round 1 (which caught that the
-download step this note originally prescribed is blocked).
+**Reference:** PR #498, issue #508, PR #509 round 1. Until 2026-11-30 no route from bash
+reached the log, and this note said so; KITT #358 changed it.
