@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # The outside actions the workflows run are named by exact commit, so nothing
+  # changes under us; this proposes the newer commit, in one pull request a week.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns:
+          - "*"
