@@ -312,7 +312,7 @@ export const sameLogin = (a, b) => Boolean(a && b) && String(a).toLowerCase() ==
  * products."), so every product must read and write the same issue.
  * (`uat-doc-format.md`, *Lanes*.)
  */
-export const PAID_RUN_LEDGER_REPO = "TheAnswerManIsHere/KITT";
+export const PAID_RUN_LEDGER_REPO = "Availeron/KITT";
 
 // ---------------------------------------------------------------------------
 // Agent-definition frontmatter
