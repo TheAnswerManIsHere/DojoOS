@@ -18,6 +18,7 @@ import {
   modelTier,
   nodeIo,
   repoSlug,
+  trustedLogin,
   validate,
   assertSchemaSupported,
   splitFrontmatter,
@@ -102,7 +103,19 @@ test("the declared identity is what every caller binds to", () => {
   __resetRepoSlugCache();
   const io = fakeIo(JSON.stringify({ repo: "Owner/Repo" }));
   assert.equal(repoSlug(io), "Owner/Repo");
-  assert.deepEqual(Object.keys(machineryConfig(io)), ["repo", "models"], "identity and the model tiers -- one read");
+  assert.deepEqual(Object.keys(machineryConfig(io)), ["repo", "models", "trustedLogin"], "identity, the model tiers and who is trusted -- one read");
+  __resetRepoSlugCache();
+});
+
+test("the trusted login is the configured one, or the owner; a malformed one refuses", () => {
+  const as = (config) => {
+    __resetRepoSlugCache();
+    return fakeIo(config === null ? null : JSON.stringify({ repo: "org/repo", ...config }));
+  };
+  assert.equal(trustedLogin("org", as({ trustedLogin: "someone" })), "someone");
+  assert.equal(trustedLogin("org", as({})), "org");
+  assert.equal(trustedLogin("org", as(null)), "org");
+  for (const bad of ["", "two words", "@someone", 7, ["a"]]) assert.throws(() => trustedLogin("org", as({ trustedLogin: bad })), /one GitHub login/);
   __resetRepoSlugCache();
 });
 

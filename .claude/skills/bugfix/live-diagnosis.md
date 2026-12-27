@@ -144,7 +144,9 @@ list is the canonical disclosure check's (`workstream-tracking.md`, *Sensitive /
 disclosure-carve-out workstreams*). That check ran when the workstream issue
 was opened — before this evidence existed — so nothing upstream has vetted what
 a diagnostic just returned. Quoting it verbatim into a
-PR body, an issue, or a review reply publishes it irreversibly.
+PR body, an issue, or a review reply publishes it irreversibly. A private
+repository changes none of this: its issues and pull requests are read by
+every app connected to it, and it can be made public again.
 
 So **every piece of live output gets looked at before it is quoted**, and the
 default is the aggregate rather than the row:

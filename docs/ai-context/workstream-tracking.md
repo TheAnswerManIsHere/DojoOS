@@ -548,8 +548,10 @@ set" `stage:done`, and nothing ever asked him to.)
   open.
 - **Sensitive / disclosure-carve-out workstreams never become public
   issues** (one that turns sensitive after its issue opened is the case at
-  the end of this bullet). They're draft Project items instead — this repo is public, and
-  an issue body is public even though the Project itself is private. This
+  the end of this bullet). They're draft Project items instead: an issue body is
+  treated as public, even though the Project itself is private. **A private
+  repository does not lift this**: every connected app reads its issues, and
+  making it public again publishes all of them. This
   is the **canonical definition** of the disclosure check that gates
   opening a public workstream issue, referenced (not restated) by
   `plan-review-loop` (which opens a prototype's first-version issue too), the

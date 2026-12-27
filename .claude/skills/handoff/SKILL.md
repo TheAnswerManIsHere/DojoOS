@@ -136,7 +136,7 @@ before Step 4 writes anything:
 
 ## Step 3 — Disclosure check
 
-This repo is public and an issue body is public. Run the
+An issue body is treated as public, whatever the repository's visibility. Run the
 [canonical disclosure check](../../../docs/ai-context/workstream-tracking.md#what-must-never-happen)
 before writing to an issue. A handoff that fails it stays on the private path
 — nothing is written to the issue, and I say plainly that nothing was

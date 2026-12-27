@@ -179,7 +179,7 @@ needed.
   comment, written then and brought up to date when the task ends. The ledger is **one open issue for the fleet**, in KITT's
   repository (`PAID_RUN_LEDGER_REPO` in `machinery.mjs`), labelled
   `paid-ai-ledger`; a comment carries the date, the product, what ran and
-  what it cost, under the disclosure check, since that repository is public.
+  what it cost, under the disclosure check, whatever that repository's visibility.
 - **Before a run of $1 or more — and before the paid run that would take a
   task's runs to $1 or more, a planned batch of small runs counted as one —
   the month's total is read, never remembered**: every comment dated in the

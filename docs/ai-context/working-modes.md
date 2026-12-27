@@ -1626,8 +1626,9 @@ pick a disambiguated name on a clash, and **never** force/reset onto
 ### Disclosure check, before the workstream issue opens
 
 Bugfix mode drops the plan and the plan-review loop, but not the
-disclosure check that gates a public workstream issue — the same one
-applies here, for the same reason: this repo is public, and a bug report
+disclosure check that gates a workstream issue — the same one
+applies here, for the same reason: an issue is treated as public whatever
+the repository's visibility, and a bug report
 can itself contain the same categories of sensitive content a plan can.
 Before opening a workstream issue for the bug, run
 [`workstream-tracking.md`](./workstream-tracking.md)'s disclosure check —
