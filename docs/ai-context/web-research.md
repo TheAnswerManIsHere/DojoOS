@@ -17,8 +17,8 @@ it on every sync would delete them. A repo without one has no Firecrawl tools,
 and the fallback below (`WebFetch`) is the whole story there.
 
 That variable is set in the **cloud environment settings at claude.ai**, which
-only David can edit — the key is never committed, and in a public repo it must
-not be. Cloud sessions load project-scoped MCP servers without an approval
+only David can edit — the key is never committed, whatever the repository's
+visibility. Cloud sessions load project-scoped MCP servers without an approval
 prompt, so a committed `.mcp.json` plus the environment variable is sufficient
 config on its own. There is
 no direct URL for that setting: it lives behind the cloud icon in the row above

@@ -15,9 +15,10 @@
  * *The write-gate rule*), and an early push is disclosed by the builder.
  *
  * THREAT MODEL: the builder's own mistakes, never deliberate bypass
- * (`agents-core.md`, *Important product principles*). Anyone who can comment
- * can post text shaped like an assessment; author filtering is not attempted,
- * because the builder's comments carry the owner's login. The waiver label is
+ * (`agents-core.md`, *Important product principles*). Assessments, a waiver's
+ * reason and amendment verdicts count only from the trusted person's login
+ * (`trustedLogin` in `machinery.mjs`), which is also the builder's: it keeps out
+ * everyone else who can comment, and never tells David from the builder. The waiver label is
  * David's, by agreement, not by mechanism, and it is for assessors that
  * genuinely cannot run.
  *
@@ -48,6 +49,7 @@ import {
   decideAcceptance, parseOverlay, parseManifest, parseOracle, amendmentVerdict, auditMerge, treeOf,
   lockHash, namesOlderLock, reconcileCommit, MANIFEST_DIR, OVERLAY_PATH, AUDIT_LABEL, MAIN_LABEL,
 } from "./acceptance-lock.mjs";
+import { trustedLogin, sameLogin } from "./machinery.mjs";
 
 export const CONTEXT = "Review gate";
 export const WAIVER_LABEL = "review-gate: waived by David";
@@ -186,7 +188,7 @@ export function satisfiedAt(round, assessor, assessments) {
 /**
  * The decision. Pure: `facts` is what the I/O layer read.
  *
- *   facts = { body, labels: [name], comments: [{id, body, created_at}],
+ *   facts = { trusted: login, body, labels: [name], comments: [{id, user:{login}, body, created_at}],
  *             reviews: [{id, user:{login}, body, submitted_at, commit_id}],
  *             reviewComments: [{id, pull_request_review_id}],
  *             pushes }   // undefined: not read yet; null: unavailable;
@@ -227,7 +229,10 @@ function combine(acc, rest) {
   return { ...out, baseLock: acc.baseLock, resultLock: acc.resultLock };
 }
 
-function decideReview(facts) {
+function decideReview(all) {
+  // No login to trust is a gate that cannot decide, never one that trusts everybody.
+  if (!all.trusted) throw new Error("the trusted login is not known, so no assessment can be read");
+  const facts = { ...all, comments: all.comments.filter((c) => sameLogin(c.user?.login, all.trusted)) };
   const waived = waiverReason(facts.labels, facts.comments);
   if (waived) return result("success", `waived — ${waived}`, [`Waived by the \`${WAIVER_LABEL}\` label: ${waived}`]);
   const cls = exemptClass(facts.body);
@@ -235,6 +240,8 @@ function decideReview(facts) {
   const r = decideRounds(facts);
   // The label alone is not a waiver and changes no verdict (KITT #294 round 2):
   // it only adds a line to a failure saying why it did not apply.
+  const ignored = all.comments.filter((c) => !facts.comments.includes(c) && (parseAssessment(c) || waiverReason([WAIVER_LABEL], [c]))).length;
+  if (r.state === "failure" && ignored) r.lines.push(`- ${ignored} comment${ignored > 1 ? "s" : ""} shaped like an assessment or a waiver, not posted by \`${all.trusted}\`: ignored.`);
   if (r.state === "failure" && facts.labels.includes(WAIVER_LABEL)) {
     r.lines.unshift(`The \`${WAIVER_LABEL}\` label is present but no comment starting \`Review gate waived:\` gives a reason, so it does not apply.`);
   }
@@ -560,7 +567,7 @@ export async function readTested(gh, repo, { reports, head, headRepo, baseSha, c
  * changed (since the merge base) at the head's content: what merging would
  * produce where nothing conflicts.
  */
-export async function readAcceptance(gh, repo, pull, baseSha) {
+export async function readAcceptance(gh, repo, pull, baseSha, trusted) {
   const overlay = parseOverlay(await gh.text(contentsPath(repo, OVERLAY_PATH, baseSha)));
   if (!overlay.enabled) return null;
   const files = await gh.all(`repos/${repo}/pulls/${pull.number}/files?per_page=100`);
@@ -586,7 +593,7 @@ export async function readAcceptance(gh, repo, pull, baseSha) {
   for (const p of Object.keys(result)) if (!(p in base)) base[p] = await gh.text(contentsPath(repo, p, baseSha));
   const facts = {
     overlay,
-    owner: pull.base.repo?.owner?.login ?? repo.split("/")[0],
+    owner: trusted,
     head: pull.head.sha,
     base: treeOf(base, { complete: false }),
     result: treeOf(result, { complete: false }),
@@ -610,7 +617,7 @@ const baseTip = async (gh, repo, ref) => (await gh.get(`repos/${repo}/git/ref/he
  * re-evaluates every open PR when the lock changed).
  * Returns what was posted, for the job summary and the tests.
  */
-export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () => {} }) {
+export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () => {}, io = undefined }) {
   const first = await gh.get(`repos/${repo}/pulls/${pr}`);
   const head = first.head.sha;
   const status = (state, description) =>
@@ -623,13 +630,14 @@ export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () =
     try {
       if (attempt > 1) pull = await gh.get(`repos/${repo}/pulls/${pr}`);
       base = first.base?.ref ? await baseTip(gh, repo, first.base.ref) : null;
+      const trusted = trustedLogin(pull.base?.repo?.owner?.login ?? repo.split("/")[0], io);
       const [comments, reviews, reviewComments, acceptance] = await Promise.all([
         gh.all(`repos/${repo}/issues/${pr}/comments?per_page=100`),
         gh.all(`repos/${repo}/pulls/${pr}/reviews?per_page=100`),
         gh.all(`repos/${repo}/pulls/${pr}/comments?per_page=100`),
-        base ? readAcceptance(gh, repo, { ...pull, number: pr }, base) : null,
+        base ? readAcceptance(gh, repo, { ...pull, number: pr }, base, trusted) : null,
       ]);
-      const facts = { body: pull.body ?? "", labels: (pull.labels ?? []).map((l) => l.name), comments, reviews, reviewComments, acceptance };
+      const facts = { trusted, body: pull.body ?? "", labels: (pull.labels ?? []).map((l) => l.name), comments, reviews, reviewComments, acceptance };
       out = decide(facts);
       if (out.need === "pushes") {
         let pushes;
@@ -669,7 +677,7 @@ export async function evaluate({ gh, repo, pr, targetUrl = undefined, log = () =
  * parent's locked set, opening one issue for a change that is neither a
  * strengthening move nor agreed by both assessors on its PR (Q4: 1).
  */
-export async function watchMain({ gh, repo, event, targetUrl = undefined, log = () => {} }) {
+export async function watchMain({ gh, repo, event, targetUrl = undefined, log = () => {}, io = undefined }) {
   const branch = event.repository?.default_branch;
   if (!branch || event.ref !== `refs/heads/${branch}` || !event.after || /^0+$/.test(event.after)) {
     log("not a push to the default branch; nothing to watch");
@@ -709,7 +717,7 @@ export async function watchMain({ gh, repo, event, targetUrl = undefined, log = 
   let verdict = { ok: false, missing: ["no pull request carries this commit"], lines: [] };
   if (merged) {
     const comments = await gh.all(`repos/${repo}/issues/${merged.number}/comments?per_page=100`);
-    verdict = amendmentVerdict(comments, { owner: event.repository.owner?.login ?? repo.split("/")[0], head: merged.head.sha, diffHash: audit.diffHash });
+    verdict = amendmentVerdict(comments, { owner: trustedLogin(event.repository.owner?.login ?? repo.split("/")[0], io), head: merged.head.sha, diffHash: audit.diffHash });
   }
   if (verdict.ok) {
     log("locked changes merged with both assessors' agreement");

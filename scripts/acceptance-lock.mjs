@@ -336,7 +336,8 @@ export function parseAcceptanceLine(body) {
 
 /**
  * Both assessors' agreement to this exact locked diff at this head, from
- * comments posted by the repository owner's account. Each assessor's latest
+ * comments posted by the trusted login (`owner`; `trustedLogin` in
+ * `machinery.mjs`). Each assessor's latest
  * such comment is the one read, so a refusal after an agreement stands.
  */
 export function amendmentVerdict(comments, { owner, head, diffHash }) {
@@ -349,7 +350,7 @@ export function amendmentVerdict(comments, { owner, head, diffHash }) {
     const owned = mine.filter(({ c }) => String(c.user?.login ?? "").toLowerCase() === String(owner).toLowerCase());
     const ignored = mine.length - owned.length;
     const latest = owned.sort((a, b) => t(a.c.created_at) - t(b.c.created_at)).at(-1);
-    const note = ignored ? ` (${ignored} not posted by the owner's account, ignored)` : "";
+    const note = ignored ? ` (${ignored} not posted by the trusted account, ignored)` : "";
     if (!latest) {
       missing.push(`${who} missing`);
       lines.push(`  - ${who}: missing${note}.`);

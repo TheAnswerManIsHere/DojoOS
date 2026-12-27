@@ -78,6 +78,7 @@ export const MACHINERY_CONFIG_HOWTO =
   `{"repo": "owner/name", "models": {"strongestClaude": {"id": "<full model id>", "effort": "<level>"}, ...}}.`;
 
 const SLUG_RE = /^[^/\s]+\/[^/\s]+$/;
+const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
 
 // The exact value `machinery.template.json` ships. Compared EXACTLY, not
 // case-folded: "Owner/Repo" is a plausible real repository name, and a check
@@ -162,7 +163,11 @@ export function machineryConfig(io = nodeIo()) {
           `this repository's real owner/name -- the seed is a form to fill in, not a default.`,
       );
     }
-    CONFIG_CACHE.set(key, { repo, models: parsed?.models ?? null });
+    const trusted = parsed?.trustedLogin ?? null;
+    if (trusted !== null && (typeof trusted !== "string" || !LOGIN_RE.test(trusted))) {
+      throw new Error(`${MACHINERY_CONFIG_FILE}'s "trustedLogin" must be one GitHub login, or be left out.`);
+    }
+    CONFIG_CACHE.set(key, { repo, models: parsed?.models ?? null, trustedLogin: trusted });
   }
   return CONFIG_CACHE.get(key);
 }
@@ -278,6 +283,24 @@ export function modelTier(tier, io = nodeIo()) {
 export function repoSlug(io = nodeIo()) {
   return machineryConfig(io).repo;
 }
+
+/**
+ * The person whose comments and pull requests count: David's login, which is
+ * also the account the agents post through.
+ *
+ * NOT THE REPOSITORY'S OWNER, though on a personal account they are the same
+ * name. An organization owns its repositories and can post nothing, so a
+ * repository in one declares `trustedLogin` in `.agents/machinery.json`
+ * (Overhype.me #2131). Left out, or with no file, it is `owner`, which is right
+ * on a personal account and trusts nobody in an organization. Membership of the
+ * organization is never enough.
+ */
+export function trustedLogin(owner, io = nodeIo()) {
+  if (io.read(MACHINERY_CONFIG_FILE) === null) return owner;
+  return machineryConfig(io).trustedLogin ?? owner;
+}
+
+export const sameLogin = (a, b) => Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
 
 /**
  * Where the fleet's paid-run ledger lives: KITT's own repository.

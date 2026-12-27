@@ -2562,7 +2562,7 @@ disregard labels wherever they conflict with something live.
    this need to be discovered at all" are different questions, and can have
    the *same* correct trust boundary applied to different objects rather than
    one applied transitively through an intermediary. This repo's actual
-   defense against a forged PR is `author_association: OWNER` filtering (a PR
+   defense against a forged PR is filtering by its author, the trusted login (a PR
    needs no push access to open — anyone can open one from a fork on a public
    repo) — `/next`'s fix kept that filter on the PR sweep directly instead of
    relying on the issue's label to vouch for it.

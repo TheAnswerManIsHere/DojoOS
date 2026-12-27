@@ -83,8 +83,8 @@ body rewritten to the new delivered commit — rather than opening a second
 that would conflict with it.
 
 **A sync PR is one this skill opened, and the title alone never shows that.**
-Every consumer is public, so anyone can open a fork PR titled `Re-sync
-KITT…` and let maintainers push to its branch. Adopting that branch would
+A consumer can be public, where anyone can open a fork PR titled `Re-sync
+KITT…`, or private in an organization, where any member can, and let maintainers push to its branch. Adopting that branch would
 carry its commits into `main` under the Trivial declaration (Codex security
 review, Overhype.me PR #859). So a PR counts as a sync PR — for the
 last-delivered commit and for the one to update — only when its head branch
@@ -144,10 +144,20 @@ fails without the entry, and the entry cannot land before the document
 
 Commit, push, and open (or update) the PR:
 
+**What a public delivery may say.** Read the consumer's visibility first. To
+a **public** consumer the title, the body, the commit message and the branch
+describe only what the delivered files themselves contain, written from this
+consumer's own diff. They carry the two commit identifiers, because Step 3
+reads them, and no KITT pull request or issue title, number or discussion,
+and nothing about a KITT change this delivery does not carry: KITT may be
+private, and a title copied across publishes it. To a **private** consumer
+the KITT pull requests in the range are listed by number and title as well.
+A visibility that cannot be read is treated as public.
+
 - **Title:** `Re-sync KITT <sha7>: <what it delivers, in a few words>` — the
   form every sync PR in the fleet already carries, so Step 3 finds them.
-- **Body:** the delivered commit in full and the last one; each KITT PR in
-  the range by number and title; every `NOTE` line; the declarations check's
+- **Body:** the delivered commit in full and the last one; what the delivery
+  changes (*What a public delivery may say*, below); every `NOTE` line; the declarations check's
   result; `Oracle source: no plan` — the content was reviewed where it was
   written; **David's standing declaration, quoted** (*"3. 1."*, answering
   *"How each product repo's sync PR is reviewed: 1. Like a Trivial PR"*,

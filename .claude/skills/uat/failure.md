@@ -55,8 +55,8 @@ In order, in the same turn:
    by classifying anything. **This is not the fix tier**: the tier is
    diagnosis's job in the bugfix session, and pre-empting it here would put
    a guess where a classification belongs.
-3. **Run the disclosure check** before writing anything public — this repo
-   is public, and a UAT failure can be exactly the kind of thing that must
+3. **Run the disclosure check** before writing to GitHub, whatever the
+   repo's visibility — a UAT failure can be exactly the kind of thing that must
    not become a public issue
    ([`working-modes.md`](../../../docs/ai-context/working-modes.md#disclosure-check-before-the-workstream-issue-opens)).
    If it fails, **the whole run goes private from that moment** — see

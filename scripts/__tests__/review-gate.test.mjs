@@ -7,13 +7,20 @@ import { deflateRawSync } from "node:zlib";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  decide, evaluate, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT, unzip, watchMain, reconcileMain, route, readTested,
+  decide as decideAs, evaluate as evaluateAs, client, prNumber, sameCommit, exemptClass, parseAssessment, findingsRounds, WAIVER_LABEL, CONTEXT, unzip, watchMain as watchMainAs, reconcileMain, route, readTested,
 } from "../review-gate.mjs";
 import { parseOverlay, lockHash, lockedChanges, lockedDiffHash, treeOf, AUDIT_LABEL, MAIN_LABEL } from "../acceptance-lock.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CODEX = { login: "chatgpt-codex-connector[bot]" };
 const OWNER = { login: "TheAnswerManIsHere" };
+// The repository sits in an organization, `o`, whose configuration names the
+// person it trusts, unless a test says otherwise.
+const configured = (root, config) => ({ root, read: () => (config ? JSON.stringify({ repo: "o/r", ...config }) : null) });
+const ORG = configured("org", { trustedLogin: OWNER.login });
+const decide = (facts) => decideAs({ trusted: OWNER.login, ...facts });
+const evaluate = (args) => evaluateAs({ io: ORG, ...args });
+const watchMain = (args) => watchMainAs({ io: ORG, ...args });
 
 const findingsReview = (id, sha, at) => ({
   id, user: CODEX, submitted_at: at, state: "COMMENTED",
@@ -161,7 +168,7 @@ test("findings ids are read from the facts line only, not the body", () => {
 
 test("a Documentation pass counts the same way", () => {
   const doc = (who, at) => ({
-    id: 5, created_at: at,
+    id: 5, created_at: at, user: OWNER,
     body: `## ${who} — round 1\n\n*Assessed at \`aaaaaaaaaa\` · findings \`11\`, \`12\` · documentation pass over \`0000000..aaaaaaaaaa\` · requested \`x\` at \`xhigh\`*\n\nOracle met at this head: yes`,
   });
   assert.equal(decide(oneRound([doc("Astra", "2026-01-01T01:10:00Z"), doc("Fable", "2026-01-01T01:12:00Z")])).state, "success");
@@ -183,16 +190,16 @@ test("the waiver label without a reason fails; with a reason it passes", () => {
   const r1 = decide(labelled);
   assert.equal(r1.state, "failure");
   assert.ok(r1.lines[0].includes("does not apply"));
-  const r2 = decide({ ...labelled, pushes: undefined, comments: [{ id: 1, created_at: "2026-01-01T02:00:00Z", body: "Review gate waived: Astra sign-in down all day" }] });
+  const r2 = decide({ ...labelled, pushes: undefined, comments: [{ id: 1, created_at: "2026-01-01T02:00:00Z", user: OWNER, body: "Review gate waived: Astra sign-in down all day" }] });
   assert.equal(r2.state, "success");
   assert.equal(r2.description, "waived — Astra sign-in down all day");
-  const r3 = decide({ ...labelled, comments: [{ id: 1, created_at: "2026-01-01T02:00:00Z", body: "Review gate waived:   " }] });
+  const r3 = decide({ ...labelled, comments: [{ id: 1, created_at: "2026-01-01T02:00:00Z", user: OWNER, body: "Review gate waived:   " }] });
   assert.equal(r3.state, "failure");
 });
 
 test("a waiver label without its reason never sets an exemption aside (KITT #294 round 2)", () => {
   for (const c of ["trivial", "sync", "registry", "prototype"]) {
-    for (const comments of [[], [{ id: 1, created_at: "2026-01-01T02:00:00Z", body: "Review gate waived:   " }]]) {
+    for (const comments of [[], [{ id: 1, created_at: "2026-01-01T02:00:00Z", user: OWNER, body: "Review gate waived:   " }]]) {
       const r = decide(oneRound(comments, { body: `Review class: ${c}`, labels: [WAIVER_LABEL], pushes: undefined }));
       assert.equal(r.state, "success", `${c}: ${JSON.stringify(r)}`);
       assert.equal(r.description, `exempt: ${c}`);
@@ -203,7 +210,7 @@ test("a waiver label without its reason never sets an exemption aside (KITT #294
 test("the waiver releases #915's out-of-order PR (approval item 2)", () => {
   const f = pr915();
   f.labels = [WAIVER_LABEL];
-  f.comments.push({ id: 9, created_at: "2026-11-11T03:20:00Z", body: "Review gate waived: round 1 fixes pushed before the assessments; both posted retroactively and concur." });
+  f.comments.push({ id: 9, created_at: "2026-11-11T03:20:00Z", user: OWNER, body: "Review gate waived: round 1 fixes pushed before the assessments; both posted retroactively and concur." });
   assert.equal(decide({ ...f, pushes: undefined }).state, "success");
 });
 
@@ -357,7 +364,7 @@ test("helpers", () => {
   assert.equal(prNumber("workflow_dispatch", { inputs: { pr: "12" } }), 12);
   assert.equal(prNumber("workflow_dispatch", { inputs: { pr: "x" } }), null);
   assert.ok(decide({ ...pr915(), pushes: undefined }).need);
-  const long = decide({ ...oneRound([], { labels: [WAIVER_LABEL] }), pushes: undefined, comments: [{ id: 1, created_at: "2026-01-02T00:00:00Z", body: `Review gate waived: ${"x".repeat(200)}` }] });
+  const long = decide({ ...oneRound([], { labels: [WAIVER_LABEL] }), pushes: undefined, comments: [{ id: 1, created_at: "2026-01-02T00:00:00Z", user: OWNER, body: `Review gate waived: ${"x".repeat(200)}` }] });
   assert.ok(long.description.length <= 140);
 });
 
@@ -460,7 +467,7 @@ test("I/O: transitions from success on an unchanged head", async () => {
   await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
   assert.equal(s.posted.at(-1).state, "failure");
   // The waiver label removed.
-  const waived = oneRound([{ id: 1, created_at: "2026-01-01T02:00:00Z", body: "Review gate waived: outage" }], { labels: [WAIVER_LABEL] });
+  const waived = oneRound([{ id: 1, created_at: "2026-01-01T02:00:00Z", user: OWNER, body: "Review gate waived: outage" }], { labels: [WAIVER_LABEL] });
   s = stubGitHub({ facts: waived });
   await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
   assert.equal(s.posted.at(-1).state, "success");
@@ -480,6 +487,49 @@ test("I/O: push history unavailable is a note on success (amendment 1); a waived
   s = stubGitHub({ facts: { ...satisfied(), body: "Review class: sync" }, fail: /^GET repos\/o\/r\/activity/ });
   await evaluate({ gh: s.gh, repo: "o/r", pr: 1 });
   assert.equal(s.posted.at(-1).state, "success");
+});
+
+// ── who is trusted ──────────────────────────────────────────────────────────
+
+const by = (login, comments) => comments.map((c) => ({ ...c, user: { login } }));
+const OUTSIDERS = ["o", "OverhypeMe", "someone-else"]; // the organization, another member, a stranger
+
+test("an assessment counts from the trusted login only, whatever its case", () => {
+  for (const login of OUTSIDERS) {
+    const f = satisfied();
+    const r = decide({ ...f, comments: by(login, f.comments) });
+    assert.equal(r.state, "failure", login);
+    assert.ok(r.lines.some((l) => /2 comments shaped like an assessment or a waiver, not posted by `TheAnswerManIsHere`: ignored/.test(l)), login);
+  }
+  assert.equal(decide({ ...satisfied(), trusted: "theanswermanishere" }).state, "success");
+});
+
+test("a waiver's reason counts from the trusted login only", () => {
+  const reason = [{ id: 1, created_at: "2026-01-01T02:00:00Z", body: "Review gate waived: outage" }];
+  const waived = (login) => decide(oneRound(by(login, reason), { labels: [WAIVER_LABEL] })).state;
+  for (const login of OUTSIDERS) assert.equal(waived(login), "failure", login);
+  assert.equal(waived(OWNER.login), "success");
+});
+
+test("with nobody to trust the gate refuses to decide", () => {
+  assert.throws(() => decideAs(satisfied()), /trusted login is not known/);
+});
+
+test("I/O: the trusted login is the configured one, and the owner where none is", async () => {
+  const run = async (io, login) => {
+    const f = satisfied();
+    const { gh, posted } = stubGitHub({ facts: { ...f, comments: by(login, f.comments) } });
+    await evaluate({ gh, repo: "o/r", pr: 1, io });
+    return posted.at(-1).state;
+  };
+  const none = configured("no-login", {});
+  const absent = configured("no-file", null);
+  assert.equal(await run(ORG, OWNER.login), "success");
+  assert.equal(await run(ORG, "o"), "failure", "the organization is not the person");
+  for (const io of [none, absent]) {
+    assert.equal(await run(io, "o"), "success", "a personal account trusts its owner");
+    assert.equal(await run(io, OWNER.login), "failure");
+  }
 });
 
 // ── wiring ──────────────────────────────────────────────────────────────────
@@ -742,7 +792,7 @@ for (const [name, changes] of Object.entries(lockedEdits)) {
   });
   test(`locked change: ${name} fails on a Trivial-class PR and on a waived PR`, () => {
     fails(decide(accFacts({ body: "Review class: trivial\n", changes, evidence: null })), /locked/i);
-    const waiver = { id: 1, created_at: "2026-01-02T00:00:00Z", body: "Review gate waived: Astra down" };
+    const waiver = { id: 1, created_at: "2026-01-02T00:00:00Z", user: OWNER, body: "Review gate waived: Astra down" };
     fails(decide(accFacts({ body: "Oracle source: no plan\n", labels: [WAIVER_LABEL], comments: [waiver], changes })), /locked/i);
   });
 }
@@ -943,7 +993,7 @@ test("amendment: a qualified verdict field is not an agreement (Codex 4985392758
 
 test("amendment: Trivial-class and waived PRs editing a locked file still need both agreements", () => {
   for (const extra of [{ body: "Review class: trivial\n" }, { labels: [WAIVER_LABEL] }]) {
-    const f = amended(() => [{ id: 1, created_at: "2026-01-02T00:00:00Z", body: "Review gate waived: Astra down" }]);
+    const f = amended(() => [{ id: 1, created_at: "2026-01-02T00:00:00Z", user: OWNER, body: "Review gate waived: Astra down" }]);
     Object.assign(f, extra);
     fails(decide(f), /locked/);
   }
