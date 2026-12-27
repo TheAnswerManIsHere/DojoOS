@@ -52,3 +52,4 @@ The current topology is **one Reserved VM deployment** with one production comma
 The web and worker packages retain independent development and start scripts so the worker can move to a separate Reserved VM in a second Repl later. Before making that split, arrange access to the **same production Postgres database** and private S3 bucket; a second Repl does not automatically inherit this project's managed database.
 
 The only unauthenticated API operation is sign-in by username and password (ten wrong passwords in fifteen minutes lock that username and address out for the rest of the window; in development, the no-password picker too). All other product API operations require a cookie session. The sign-in page and its static assets must be reachable before authentication; media files are never public and are only accessible using expiring signed GET URLs.
+<!-- Trial of the review gate starting on a push; closed unmerged. -->
