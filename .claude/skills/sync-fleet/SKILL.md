@@ -104,7 +104,12 @@ nothing. For the delta from Step 3:
 
 1. **New declarations.** Compare enrollment step 1's table with the
    consumer's `overlay-declarations.md`. A question it does not answer is a
-   gap.
+   gap, unless the table says that leaving it unanswered is the state before
+   a repository opts in, as it does of the acceptance lock and *Hosting*. That
+   holds no sync and is not asked about. A *Hosting* section is written only
+   from words of David's that already approve it
+   (`agent-working-rules.md`, *What a declared hosting setup already
+   authorises*).
 2. **Retired rules restated locally.** Where the delta retires a rule, read
    the consumer-owned documents that rule named as its record; one still
    stating it as current is a gap.

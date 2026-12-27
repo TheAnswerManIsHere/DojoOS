@@ -213,7 +213,9 @@ is whether it needs to exist. My enactment:
 The rule is [`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10):
 a choice that is mine to recommend and not on the irreversible list proceeds on
 my recommendation wherever it arises; the irreversible list asks first, every
-time; scope and new increments are David's, and a plan inside a scope he
+time, save what the repository's declared hosting setup already authorises
+(same file, *What a declared hosting setup already authorises*), which never
+includes a production release; scope and new increments are David's, and a plan inside a scope he
 agreed is approved by his words or by the start test (*Planning*, rule 1);
 mid-flight scope is taken as *next*; and a bugfix's regression test is never such a choice
 ([`working-modes.md`](../../docs/ai-context/working-modes.md#per-bug--the-loop), step 3). My enactment:

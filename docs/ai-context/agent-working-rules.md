@@ -205,7 +205,9 @@ and carries on, and he corrects it if it is wrong (David, 2026-11-14;
   stuck in some kind of loop that started spending hundreds of dollars, I'd
   want to know about it and prevent it."*) — otherwise a needed paid run
   proceeds without asking. The list is
-  closed and grows only by his word.
+  closed and grows only by his word. One thing narrows it, and only in a
+  repository that declares it: *What a declared hosting setup already
+  authorises*, below.
 - **Scope is his, every time, and nothing is built outside a plan** (David,
   2026-10-10: *"Don't do anything that's
   not in a plan and don't build new plans and start executing against them
@@ -318,6 +320,51 @@ and carries on, and he corrects it if it is wrong (David, 2026-11-14;
 This is what *Decide by default, and report* above enacts; *Ask always* —
 what the product should do — is untouched at scoping, where it reaches him
 before any plan exists.
+
+### What a declared hosting setup already authorises (David, 2026-12-25)
+
+*"You should be able to do anything non-destructive and that doesn't take
+down the site."* He approved four standing permissions with a hosting plan.
+They hold only in a repository whose `overlay-declarations.md` has a
+*Hosting* section declaring the part concerned and quoting David's words that
+approved it. **A part not declared there changes nothing: the irreversible
+list asks, as it always did.** An agent may correct a declaration's facts; a
+wider one needs his words first.
+
+| Declared | What proceeds without asking |
+|---|---|
+| **A staging site** that holds no production data | Its deployment of what merged to `main`, by the declared workflow, with the migrations that deployment runs on staging's own database |
+| **Test sites** that hold no production data | Making one for a pull request with the declared label, and removing it with everything made for it, by the declared workflow |
+| **A read-only key**: one key, which can change nothing and reads no secret | Replacing it by the declared steps: the new one made and seen working, then the old one deleted. Its value never enters chat, a log or a file |
+| **A production operator**: a program with a fixed menu, which checks each request itself, and whose code, limits and permissions change only with David's approval | An action on its menu, asked through the declared workflow |
+
+**The operator's menu holds at most these**, and the declaration says which:
+a restart that keeps the site up; a resize inside the range set in the
+operator; a roll back to a release David approved earlier and that is marked
+safe for today's database; a query on a named diagnostic view, its answer
+kept where the declaration says; and a restore of a backup into a scratch
+copy, with that copy's removal. An addition needs his approval of the
+operator's change, and the same test: it destroys nothing and cannot take
+the site down.
+
+**Not covered; each still asks, or takes the approval the product built for
+it, every time:**
+
+- a production release, however small, and any roll back the operator did not
+  choose itself
+- production's configuration, settings, routing and infrastructure, and the
+  operator itself
+- any other credential or secret, and any change to what the read-only key
+  may reach
+- a restore over live data, and any write, migration or deletion on
+  production's database
+- a write or deletion by hand on staging's database, and removing staging
+- anything the operator refuses, or that is not on its menu. A refusal is the
+  answer: it is reported, never reached another way.
+
+An action taken under this section is reported in the hand-back like any
+other. A restart, resize or roll back of production is a 👀 FYI in the turn it
+happens.
 
 ## Plan-before-implementation rule
 
