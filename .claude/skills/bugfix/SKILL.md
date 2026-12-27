@@ -225,7 +225,7 @@ gate** — holding the PR back only delays the review that catches things.
    `origin/main` and has never been pushed, so **no rebase is needed or
    wanted** — see CLAUDE.md's git constraints. If the branch later needs
    current `main`, **merge, don't rebase**.
-2. Open the PR with `mcp__github__create_pull_request` — base `main`
+2. Open the PR with `gh api repos/{owner}/{repo}/pulls` — base `main`
    normally, **never as a draft**: round 1 fires on a non-draft open, and a
    Tier B fix's UAT section is already in the body at open (step 3).
    **Exception: a stacked fix bases against its parent's branch, not `main`**

@@ -1,117 +1,57 @@
 ---
-name: The agent proxy blocks ALL direct api.github.com calls from bash — GitHub state comes only from MCP tools
-description: Any curl/fetch to api.github.com from a Bash tool call returns 403 "GitHub access is not enabled for this session", whatever the endpoint, token or URL. A poll loop built on it does not fail — it silently returns nothing and sleeps, which looks exactly like "still waiting". Use mcp__github__* for every GitHub read.
+name: From bash, GitHub is reached with `gh api` (REST)
+description: In a cloud session `gh api` is the route for every GitHub read and write the session is permitted; `gh pr`, `gh issue`, GraphQL and Node `fetch` do not. A refused call inside a poll loop does not fail, it sleeps and looks exactly like "still waiting", so an error or an empty answer is unknown, never "no change".
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
 
-# There is no bash path to the GitHub API in this environment
+# GitHub from bash is `gh api`, and an empty answer is not an answer
 
-## The mechanic
+## What works
 
-No bash transport yields usable GitHub API data — **but the two available
-transports fail for different reasons, and confusing them wastes a diagnosis.**
-All four cells measured 2026-08-16:
+Since about 2026-11-30 cloud sessions have no GitHub MCP server, and
+`gh api` with REST paths is the route: pull requests, check runs, job logs,
+issues, labels, comments, merges, workflow dispatches. This file's name is from
+before then, when nothing in bash reached GitHub; it is kept so links hold.
 
-| From Bash | No token | With `$GITHUB_TOKEN` |
-| --- | --- | --- |
-| **`curl`** | 403 *"GitHub access is not enabled for this session"* | 403, identical |
-| **Node `fetch`** | 403 *"API rate limit exceeded for `<ip>`"* | 401 *"Bad credentials"* |
+| From bash | Result |
+| --- | --- |
+| `gh api repos/{owner}/{repo}/...` | works |
+| `gh pr`, `gh issue`, `gh api graphql` | refused by the proxy |
+| `curl` to `api.github.com` REST | 200 for a repository the session has, 403 for any other, a new name of the same repository included (measured 2026-12-27); prefer `gh api`, which reports a refusal as a failed command |
+| Node `fetch` without `NODE_USE_ENV_PROXY` | 403: it bypasses the proxy (measured 2026-12-27) |
 
-**The difference is the proxy, not GitHub.** `HTTPS_PROXY` is set
-(`http://127.0.0.1:39015`); **`curl` honours it and Node 22 does not** without
-`NODE_USE_ENV_PROXY`. So:
+- What only GraphQL offers has a REST path of the proxy's own, under
+  `repos/{owner}/{repo}/pulls/{n}/ccr/`: `review_threads`,
+  `comments/{comment_id}/resolve`, `ready_for_review`, `convert_to_draft`,
+  `auto_merge`.
+- `--paginate` can stop silently after one page. Page with
+  `per_page=100&page=N`.
+- Some paths are refused whatever the token holds: settings, environments,
+  secrets, variables. A refusal there is the boundary, not something to route
+  around.
 
-- **`curl` never leaves the box.** The agent proxy intercepts and answers with
-  its own 403 — *"GitHub access is not enabled for this session"* is the proxy
-  talking, not GitHub.
-- **Node `fetch` goes straight to the real api.github.com**, where it is either
-  an anonymous rate-limited caller or presents `GITHUB_TOKEN`, which is scoped
-  to the local git proxy and is **not a GitHub API credential** — hence "Bad
-  credentials".
+A skill or a note that still names an `mcp__github__` tool or a bare method
+such as `pull_request_read` means the same read through `gh api`.
 
-**Read the failure to know which one you hit.** A 403 with the "not enabled"
-body means the proxy stopped you. A 401 "Bad credentials" or a rate-limit 403
-means you reached GitHub and the credential is wrong or absent. Neither is
-fixable from bash, but only the second would ever tempt you to go hunting for a
-better token — and there isn't one.
+## Why an empty answer is never "no change"
 
-This is why `CLAUDE.md` and `scripts/loop-metrics.mjs` both say **401**: that
-script uses Node `fetch`, so 401 is exactly what it sees. Those statements are
-correct for their transport, and an attempt to "correct" them to 403 during
-this very investigation was itself the error — caught by review, on the grounds
-that the claim had been generalised past the transport actually tested.
-
-The agent proxy
-deliberately scopes GitHub access to what the GitHub MCP server's app
-permissions cover, and nothing reaches the REST API outside that. This is not a
-misconfiguration and **not something to route around** — stop trying alternate
-raw-API paths the moment you see that message.
-
-`GITHUB_TOKEN` / `GH_TOKEN` being present in the environment does not mean the
-API is reachable. The token is proxy-scoped; the proxy is the gate.
-
-## Why this is worse than a plain failure
-
-A blocked call **does not look blocked** inside a shell pipeline. It returns a
-short JSON error with HTTP 200-ish handling, so anything that greps it for a
-field just finds nothing:
+Inside a pipeline a refused call does not look refused. It prints a short JSON
+error, and a `grep -c` over that returns `0`:
 
 ```bash
-# Looks like a CI wait. Is actually a sleep with extra steps.
+# Looks like a CI wait. Exits at once, or never, and mentions GitHub in neither case.
 until [ "$(curl -sS ".../check-runs" | grep -c '"status": "in_progress"')" = "0" ]; do
   sleep 25
 done
 ```
 
-`grep -c` returns `0` on the error body, so this exits immediately and reports
-success. Add a guard requiring `total_count` before trusting the response, and
-it inverts: the guard never passes, so the loop sleeps its full duration and
-reports a timeout. **Both readings are wrong, and neither mentions GitHub.**
+On 2026-08-16 every wait in a long session was a pure sleep built like this.
+They seemed to work because CI had finished by the time each one ended; the one
+that had not cost 12 silent minutes on a pull request green for 25, and David
+asked "are you stuck?".
 
-This happened at scale on 2026-08-16: every CI-wait loop in a long session was a
-pure sleep. They appeared to work because CI genuinely was green by the time
-each one ended. The one that didn't ended in a silent 12-minute wait on a PR
-whose checks had been green for 25 minutes — surfaced only because David asked
-"are you stuck?".
-
-**Then the diagnosis was wrong too.** The first explanation reached for was a
-malformed URL (a branch name where a SHA belongs). Plausible, confidently
-stated, and false — the SHA form is blocked identically. The mechanism was only
-established by running both and reading the actual output.
-
-## What to do instead
-
-**Bash's only role in waiting is `sleep`. Truth comes from an MCP tool.**
-
-```
-sleep 120                                     # bash: the delay, nothing more
-mcp__github__pull_request_read                # the actual check
-  method: get_check_runs, pullNumber: <N>     # takes a PR number — no URL to get wrong
-```
-
-Repeat if still pending. Each check costs a turn, which is cheap next to sitting
-on a dead loop. `get_check_runs` takes a **PR number**, so there is no SHA or
-ref to mistype, and a genuine failure surfaces as a tool error rather than an
-empty grep.
-
-**Never describe a wait as having verified something it could not observe.** If
-the loop only slept, say it slept.
-
-## Scope
-
-Proxy-level, so it holds for **any repo in this Claude Code Remote
-environment**, not just this one.
-
-Originally filed narrowly as *"the Dependabot Alerts endpoint is unavailable"*
-after a security pass burned a round rediscovering it. That title was the
-problem: the finding is that **the whole REST API is unreachable from bash**,
-and the narrow framing meant the note was read and not applied to CI polling
-months later. Renamed and generalised for that reason.
-
-Dependabot alerts remain a worked instance — no `mcp__github__*` tool covers
-`/repos/{owner}/{repo}/dependabot/alerts`, `WebFetch` hits a login wall on
-authenticated GitHub pages, and the working path is asking David for
-screenshots of **Security → Dependabot → Vulnerabilities**, which carry
-everything a real triage needs (title, severity, alert number, package,
-manifest, and any fix PR).
+So a wait reads a field that must be there, such as `total_count` or
+`.status`, and a missing one is reported as *unknown*. **Never describe a wait
+as having verified something it could not observe.** If the loop only slept, say
+it slept.

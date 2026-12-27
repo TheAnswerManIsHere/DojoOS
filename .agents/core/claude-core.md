@@ -739,9 +739,9 @@ any git operation beyond a plain push of new commits to my own branch.
    on my next step in the future tense: if it is startable, its tool call is
    in this turn, or its resume is armed and named.
 1. **Waiting on GitHub:** a **background sleep** sized to the wait, end the
-   turn, and on wake check the real condition through the GitHub tools.
-   **Never poll GitHub from bash** — it gets 403/401, and a poll loop on that
-   looks exactly like "still waiting"
+   turn, and on wake check the real condition with `gh api` (REST; GraphQL and
+   `gh pr` are refused). **An error or an empty answer is unknown, never "no
+   change"**: a loop that hides one looks exactly like "still waiting"
    ([`github-rest-api-blocked-from-bash.md`](../../.agents/memory/github-rest-api-blocked-from-bash.md)).
 2. **Scheduled check-ins** only for a **named external condition that won't
    wake me** — never a heartbeat or a substitute for finishing now — each with
