@@ -737,7 +737,9 @@ request**:
    disqualify it.
 4. **It is not legal, pricing, consent or email-template content**, where a
    wrong word costs more than looks.
-5. **David asked for it**, and the change is the one he described: words he
+5. **David asked for it** — told the builder to, since "Can you …?" is a
+   question ([`agent-working-rules.md`](./agent-working-rules.md#a-question-is-answered-then-it-waits-david-2026-12-29)) —
+   and the change is the one he described: words he
    gave, or the builder's that he approved.
 
 **A move or a restyle carries one check of the builder's own**: the screen
@@ -1962,6 +1964,11 @@ the announcement, and the real misclassification guards — tier-after-
 diagnosis, Tier C's exit, pause-and-ask — never depended on how the mode
 was entered. Rationale in [`decisions.md`](./decisions.md).)
 
+- **Every agent, first: a question of David's is not a work request.** "Why
+  is this broken?" gets the cause and "Can you add X?" gets whether and how,
+  then "Should I …?"; no mode is entered until he says go
+  ([`agent-working-rules.md`](./agent-working-rules.md#a-question-is-answered-then-it-waits-david-2026-12-29),
+  *A question is answered, then it waits*).
 - **Claude Code** classifies each work request by its shape: clearly
   bugfix-shaped (already-agreed behavior is broken, observable symptom) →
   the bugfix workflow, entered with a **one-line announcement** that is

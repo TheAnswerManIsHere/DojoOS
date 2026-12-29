@@ -51,7 +51,9 @@ not on the irreversible list proceeds on the recommendation and is reported,
 wherever it arises — in a plan, a bugfix, a review round, a merge (David,
 2026-10-21, widening the 2026-10-10 rule from "inside an approved plan");
 what the irreversible list names, a scope, a plan the start test sends to
-him, and a question the question test makes his still ask, mid-flight scope is taken as *next* and
+him, a question the question test makes his, and an action a question of David's raised still ask (a question of his is
+answered, and nothing is done on it until he says go:
+[`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#a-question-is-answered-then-it-waits-david-2026-12-29)), mid-flight scope is taken as *next* and
 reported, and a bugfix's regression test is never such a choice (`working-modes.md`, *Per bug — the loop*, step 3 and its carve-out)
 ([`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10)).
 Full working rules:

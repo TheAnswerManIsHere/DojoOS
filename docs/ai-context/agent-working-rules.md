@@ -119,9 +119,44 @@ discipline (`docs/engineering/migrations-and-backfills.md`) reapplies in full.
 
 When in doubt about **whether a choice is his**, the test is the irreversible
 list, the agreed scope and the question test: on the list, a change to the
-scope, or a question that test makes his, ask; otherwise it is yours. When it is yours, proceed and report it (*A reversible choice proceeds on the recommendation*, below): a question he would have
+scope, a question that test makes his, or an action his own question raised
+(*A question is answered, then it waits*, below), ask; otherwise it is yours. When it is yours, proceed and report it (*A reversible choice proceeds on the recommendation*, below): a question he would have
 waved through costs him a round trip, which is the cost that rule exists to
 stop paying. Give enough context to answer without scrolling back.
+
+### A question is answered, then it waits (David, 2026-12-29)
+
+David: *"When I ask you a question, I'd like you to answer the question
+directly without doing anything."* He had asked "Can we start them now? Why
+are we waiting?", and the agent answered by starting. He likes an agent that
+acts on its own, and he is not taking that back; a question is where it stops.
+
+1. **He asks a question**: answer it and change nothing. If the answer points
+   to an action, end with "Should I …?", carrying your recommendation, and
+   wait for his go.
+2. **He gives an instruction**: do it.
+3. **One message holds both**: do what he instructed and answer the question,
+   without acting on the question.
+4. **Work he has already approved carries on.** A question does not pause it.
+5. **A choice that comes up inside approved work is still yours**: decide it
+   and report it (*A reversible choice proceeds on the recommendation*, below).
+6. **The irreversible list always asks first**, whoever raised the action.
+
+- **"Can you …?" is a question**, and so is "Why is this broken?": say
+  whether and how, or find the cause and tell him, then ask. "Add a share
+  button" is an instruction; "Can you add a share button?" is not. He was
+  shown that this costs him an extra "yes" now and then, and agreed.
+- **Looking something up to answer is not acting**, as long as reading is all
+  it does.
+- **This comes before every rule that starts work because David "asked for"
+  something, gave "feedback" or made a "report"**: in those rules the words
+  mean an instruction or a statement, never a question.
+- **The closing "Should I …?" does not ring him**, in the turn that asks it or
+  a later one. He has just asked, so he is probably there, and a ring means
+  something is blocked. Until he answers it is still an open question: a status
+  briefing shows it, and a session holding one is not finished.
+- **Typing a command that runs a skill is an instruction**, whatever question
+  the skill answers.
 
 ### Every question carries a recommendation (David, 2026-09-03)
 
@@ -140,7 +175,8 @@ a manufactured objection is as useless to him as a manufactured agreement.
   measure — check it before opining, and label what you have not checked.
 - **A question without a recommendation is deference with extra steps.**
   What is his (the irreversible list, the scope, a plan the start test
-  sends to him, what only he knows or can do) is asked; everything else is decided and reported (*A reversible
+  sends to him, what only he knows or can do, an action his own question
+  raised) is asked; everything else is decided and reported (*A reversible
   choice proceeds on the recommendation*, below); and every ask
   carries your recommendation and its basis.
 - **The first question about anything new is whether it needs to exist.**
@@ -174,7 +210,9 @@ irreversible list below, a scope before its plan is written and a plan the
 start test sends to him (below; until 2026-12-18, every plan before it was
 enacted), and what only
 he can supply — information the repository does not hold, an action only he
-can take. A question the agent would answer with a recommendation is not
+can take; and, since 2026-12-29, an action that a question of his raised (*A
+question is answered, then it waits*, above). Any other question the agent would
+answer with a recommendation is not
 asked; the recommendation is taken and reported. Whether the agent has
 understood him is not asked either: it states its reading in plain English
 and carries on, and he corrects it if it is wrong (David, 2026-11-14;
