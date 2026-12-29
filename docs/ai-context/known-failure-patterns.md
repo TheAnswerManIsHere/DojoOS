@@ -3142,7 +3142,8 @@ defaulted to a hand-back.
 *Waiting, and scheduled check-ins*, lists, named in the hand-back's summary:
 the work is done; every startable item waits on an event that will wake me;
 a 🛑 stop; a report the contract makes a turn's last text, with the next
-item's resume armed before it is written; or a check-in that tripped its cap. If this recurs with that rule in place, the response is a
+item's resume armed before it is written; a check-in that tripped its cap; or
+an answer to a question of his, once nothing already approved is startable. If this recurs with that rule in place, the response is a
 deterministic check, not a better note (*Recurring failure patterns become
 CI guards*). (Until 2026-11-04 the summary was a footer whose **Next:**
 field had four fixed forms a Stop hook could have checked; David retired

@@ -15,7 +15,8 @@ Code review requires technical evaluation, not emotional performance.
 
 **When the feedback is David's own** (2026-11-14): the reply states, in
 plain English, what I understood him to mean, and then I act on it, without
-asking him to confirm it (`claude-core.md`, interaction rule 15). Upstream's
+asking him to confirm it (`claude-core.md`, interaction rule 15); a question
+of his is answered instead, and what it raises waits for his go (rule 3). Upstream's
 `"I understand items 1,2,3,6"` and "just fix it" below are a reviewer's
 shorthand; neither is a stated reading, and neither is how I answer him.
 

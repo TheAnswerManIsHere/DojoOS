@@ -1,6 +1,6 @@
 ---
 name: bugfix
-description: Bug-fixing workflow — fix a bug without the planning ceremony. Use when David says /bugfix (the explicit override), or whenever a request is bugfix-shaped — a report that already-agreed behavior is broken, "just fix this", a defect with an observable symptom. Announce the classification in one line on entry; ask when it could really be a behavior change. One bug per branch per PR, opened as soon as the fix is verified. Drops the plan file and the plan-review loop; keeps (and tiers) verification — a Tier A/B fix carries a regression test, a blast-radius note, and a bugfix oracle in the PR body, while a trivial Tier C schema fix uses its own dedicated oracle block instead — and Codex still reviews the diff under the write-gate rule. Opposite of the default feature-building flow in CLAUDE.md. NOT for a change David asks for to how one screen looks or reads (wording, order, one element's look, a static image, a fixed link) that passes the display-fix test in working-modes.md — that auto-merges as Trivial on green CI, with no review and no wait for Codex.
+description: Bug-fixing workflow — fix a bug without the planning ceremony. Use when David says /bugfix (the explicit override), or whenever a request is bugfix-shaped — a report that already-agreed behavior is broken, "just fix this", a defect with an observable symptom. A question ("why is this broken?") is not such a request: find the cause, answer, and ask before fixing. Announce the classification in one line on entry; ask when it could really be a behavior change. One bug per branch per PR, opened as soon as the fix is verified. Drops the plan file and the plan-review loop; keeps (and tiers) verification — a Tier A/B fix carries a regression test, a blast-radius note, and a bugfix oracle in the PR body, while a trivial Tier C schema fix uses its own dedicated oracle block instead — and Codex still reviews the diff under the write-gate rule. Opposite of the default feature-building flow in CLAUDE.md. NOT for a change David asks for to how one screen looks or reads (wording, order, one element's look, a static image, a fixed link) that passes the display-fix test in working-modes.md — that auto-merges as Trivial on green CI, with no review and no wait for Codex.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -13,6 +13,11 @@ description: Bug-fixing workflow — fix a bug without the planning ceremony. Us
 > (Codex uses it too). **Read it; it is the source of truth.** This skill adds
 > only what is specific to *me*: git mechanics in this environment, the PR
 > template, the Codex trigger mechanics, and the model-tier prompts.
+
+**A question of David's enters nothing**: "why is this broken?" gets the cause,
+then "Should I fix it?", and this workflow starts on his go
+([`agent-working-rules.md`](../../../docs/ai-context/agent-working-rules.md#a-question-is-answered-then-it-waits-david-2026-12-29),
+*A question is answered, then it waits*).
 
 Entry is **routed, announced, and vetoable.** I classify each work request by
 its shape:
@@ -403,7 +408,7 @@ still deserve care:
   feature/migration work. Same escalation, different trigger.
 
 Questions, status checks, and meta-discussion aren't work requests and get
-no classification at all.
+no classification at all (the rule at the top of this skill).
 
 ## When NOT to use this mode
 

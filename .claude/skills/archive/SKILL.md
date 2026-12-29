@@ -1,6 +1,6 @@
 ---
 name: archive
-description: Answer one question cheaply — "are we done with everything this session needs to do, and should we archive it?" — and, when the answer is yes, show the 📦 READY TO ARCHIVE marker so David can archive it from the app; it never archives the session itself. Runs before every ✅ PLAN DONE line, and when David says /archive, "can we archive this", "are we done here", or "should I close this session". Checks only what dies with the session (unpushed work, a PR this session watches, armed check-ins, running tasks, unpaid close-out, unpersisted learnings, an open ask, a pending acceptance item, a UAT run it owes — its own work's, or one it started and left unfinished, unless a hand-off carried that workstream to a session `/handoff` started), returns one of three verdicts — continue, hand off, archive — and starts /uat when a run is owed. NOT /handoff (which moves context and costs far more) and NOT /next or /status (which rank or report work); this skill reads no workstream but its own.
+description: Answer one question cheaply — "are we done with everything this session needs to do, and should we archive it?" — and, when the answer is yes, show the 📦 READY TO ARCHIVE marker so David can archive it from the app; it never archives the session itself. Runs before every ✅ PLAN DONE line, and when David says /archive, "can we archive this", "are we done here", or "should I close this session". Checks only what dies with the session (unpushed work, a PR this session watches, armed check-ins, running tasks, unpaid close-out, unpersisted learnings, an open ask, a pending acceptance item, a UAT run it owes — its own work's, or one it started and left unfinished, unless a hand-off carried that workstream to a session `/handoff` started), returns one of three verdicts — continue, hand off, archive — and starts /uat when a run is owed (asked as a question, it gives the verdict and starts nothing). NOT /handoff (which moves context and costs far more) and NOT /next or /status (which rank or report work); this skill reads no workstream but its own.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -28,7 +28,12 @@ message letting me know the result of the check."*).
   rule 2). A UAT run owed starts the `uat` skill instead, and the
   plan-done line waits for that run's end (Step 2).
 - **When David types `/archive`** or asks in words whether the session can
-  be archived.
+  be archived. **Asked in words, it is a question**: I give the verdict and
+  what it rests on, change nothing, start neither `uat` nor `handoff`, and
+  close with "Should I …?" where something is left to do
+  ([`agent-working-rules.md`](../../../docs/ai-context/agent-working-rules.md#a-question-is-answered-then-it-waits-david-2026-12-29),
+  *A question is answered, then it waits*). Everything below that acts is for
+  the typed command and the check before a plan-done line.
 
 Nowhere else: not after a merge that leaves approved work, and not on my own
 initiative.
@@ -89,7 +94,8 @@ do not stop at the first hit, since David wants the whole list once.
    touched one.
 6. **Learnings held only in chat.** A Type 1 rule or a "remember this" not yet
    written to its file, or a `/document` owed and not noted on the issue.
-7. **An open 🛑 ask** David has not answered. Archiving discards the context
+7. **An open ask** David has not answered, a 🛑 banner or a closing "Should
+   I …?". Archiving discards the context
    his answer would land in.
 8. **A UAT run this session owes** (David, 2026-11-23: *"needs
    to check if there's any existing /uat open for that session prior to
@@ -137,8 +143,8 @@ Exactly one, first match wins:
 | **hand off** | No hit, the next work is in a different workstream, and this session holds context worth carrying (the `handoff` skill's Step 1 test). Under an explicit `/archive`, run the `handoff` skill, which starts the new session itself, or hands David the prompt where it cannot (the `handoff` skill, Step 5). Before a plan-done line, only report it and recommend `/handoff`: the next work is not yet approved, and a new session is not mine to start for it. |
 | **archive** | No hit, and nothing worth carrying: the work is done, or the next work starts cold just as well. |
 
-**A UAT owed is a *continue* that starts the run** (item 8), however the
-check was reached: I do not stop on the verdict — once
+**A UAT owed is a *continue* that starts the run** (item 8), under the typed
+command and before a plan-done line alike: I do not stop on the verdict — once
 every other hit I can clear is cleared, I start the `uat` skill in the same
 turn, which finishes any close-out of mine still short of `stage:uat`
 before the walkthrough's first step (its section 1, item 0). Before a
@@ -213,7 +219,8 @@ rings nothing. **Under an explicit `/archive`** with no plan just finished,
 an *archive* verdict ends on `✅ **PLAN DONE** — this session is ready to
 archive`, since a finished session with nothing startable is one he directs
 next. A hit only David can clear — an open ask, a step that is his — keeps
-its 🛑 banner or open-ask line last instead (interaction rule 6), and no
+its 🛑 banner or open-ask line last instead (interaction rule 6; an unanswered
+"Should I …?" is repeated in plain text, rule 3), and no
 plan-done line is written. A *hand off* verdict under `/archive` runs the
 `handoff` skill, which starts the new session itself and rings nothing here
 — the new session's Astra sign-in, where it owes one, rings him from there —

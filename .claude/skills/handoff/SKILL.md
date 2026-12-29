@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Decide whether this session's context should move to a new session, and if so make it survive the move. Use when David says /handoff, "let's start a fresh session", "should we hand this off", or when a session that finished one thing is about to start something else. First judges whether a handoff is actually needed and stops if it isn't. When it is, externalizes the session's load-bearing context onto the workstream issue, writes the prompt for the new session, and starts that session itself with the prompt — falling back to a copy-pasteable prompt only where it cannot. NOT for durable end-of-feature learnings (that's /document) and NOT the cross-tool docs/handoff/ folder.
+description: Decide whether this session's context should move to a new session, and if so make it survive the move. Use when David says /handoff, "let's start a fresh session", "should we hand this off", or when a session that finished one thing is about to start something else. Asked as a question, it gives the verdict and waits for his go. First judges whether a handoff is actually needed and stops if it isn't. When it is, externalizes the session's load-bearing context onto the workstream issue, writes the prompt for the new session, and starts that session itself with the prompt — falling back to a copy-pasteable prompt only where it cannot. NOT for durable end-of-feature learnings (that's /document) and NOT the cross-tool docs/handoff/ folder.
 ---
 
 <!-- SYNCED FROM KITT — do not edit in a consumer repo. Local edits are overwritten by the next sync and their reasoning is lost; change KITT instead. -->
@@ -93,7 +93,11 @@ session is for. If David hasn't said, ask one question, under its ID (`claude-co
 **Report the verdict in one line either way.** If the verdict is *stay*,
 **stop there** — name in one line what I'd have carried, so David can
 override, and do not build the artifact anyway. If the verdict is *hand off*,
-proceed without asking; he asked for the judgement call, not a checkpoint.
+proceed without asking when he told me to hand off (`/handoff`, "let's start a
+fresh session"). When he only asked ("should we hand this off?"), the verdict
+is the answer: I give it, close with "Should I …?" and wait
+([`agent-working-rules.md`](../../../docs/ai-context/agent-working-rules.md#a-question-is-answered-then-it-waits-david-2026-12-29),
+*A question is answered, then it waits*).
 
 ## Step 2 — Readiness gate
 

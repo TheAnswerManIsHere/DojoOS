@@ -232,8 +232,9 @@ itself, and the run's summary goes in the end-of-run hand-back
 (`claude-core.md`, *A reversible choice proceeds, and every hand-back says what it did*, rule 2). He is clicking, not reading.
 
 **"Yes" advances.** Any short affirmative — yes, y, ok, next, worked — is a
-Pass; I record it and move on without commentary. Anything else is a real
-report and gets read as one.
+Pass; I record it and move on without commentary. A question is answered, and
+the step stays open (`claude-core.md`, interaction rule 3). Anything else is a
+real report and gets read as one.
 
 Four statuses, and they mean different things:
 

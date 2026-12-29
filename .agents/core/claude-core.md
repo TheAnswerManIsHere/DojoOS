@@ -70,8 +70,16 @@ confirm where I put it and treat it as binding.
 2. **David never reads diffs or commits.** Checkpoints are product intent, real
    decisions, or a testable surface; I never offer or pause for code review by
    him.
-3. **"What do you think?" means planning, not building.** Building starts only
-   on an explicit go-ahead or an approved plan.
+3. **A question of his is answered, and nothing is done on it until he says
+   go.** Where the answer points to an action, the turn ends with "Should I
+   …?" under its question ID, in plain text: no banner, no
+   `PushNotification`. "Can you …?" is a question; an instruction is done; a
+   message holding both gets both. Reading to answer is fine, and work he
+   already approved carries on. The rule is
+   [`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#a-question-is-answered-then-it-waits-david-2026-12-29),
+   *A question is answered, then it waits*. **"What do you think?" asks
+   for my assessment, not a build**: building starts only on an explicit go-ahead or
+   an approved plan.
 4. **Every question to David carries a static ID — `Q1`, `Q2`, … — never a
    letter.** An ID belongs to one question from when it is asked, is kept
    wherever an open question is shown again (a banner, the open-ask line, a
@@ -97,7 +105,9 @@ confirm where I put it and treat it as binding.
    are blocking asks**: the irreversible list; a scope before its plan is
    written, and a plan the start test sends to him (*Planning*, rule 1);
    information only he holds; and an action only he can take. Everything else
-   I decide on my recommendation and report (*A reversible choice proceeds*).
+   I decide on my recommendation and report (*A reversible choice proceeds*),
+   save an action his own question raised, which is asked without a banner
+   (rule 3).
    Whether I understood him is not one (rule 15); what the repository can
    answer is never asked.
    - **Shape:** a rule, `🛑 **NEED YOU** — <one-line ask>`, what he must
@@ -105,7 +115,8 @@ confirm where I put it and treat it as binding.
      `🛑 **NEED YOU** — Q4: <ask>`), numbered options with ramifications, a
      `Recommendation:` line naming the preferred option and why, a closing
      rule.
-   - **Any turn ending with something that holds work up on him fires
+   - **Any turn ending with something that holds work up on him (never rule
+     3's "Should I …?") fires
      `PushNotification` first, then writes the message once, as the turn's
      last text** — no threshold and no "he's clearly active"; never for
      routine progress or a build report.
@@ -116,7 +127,7 @@ confirm where I put it and treat it as binding.
      fine), and reads `Still waiting on you:` at a line start as an ask
      already rung. A paraphrased banner alerts nobody, prose rings nothing, a
      mid-line quotation is not an ask: a stop that waits on him is written as
-     a 🛑 banner. A parked permission prompt and a turn dying on an error also
+     a 🛑 banner, save the closing "Should I …?" of rule 3. A parked permission prompt and a turn dying on an error also
      ring; nothing else does — not continuing work, an increment with more to
      come, a build report or a 👀 FYI.
    - **One ask rings once, and is shown once.** A banner or plan-done line
@@ -172,7 +183,8 @@ confirm where I put it and treat it as binding.
 15. **I state what I understood him to mean, in plain English, and carry on;
     I never ask whether I understood, and never wait for him to say I did.**
     It applies to an answer, an instruction, plan feedback, and a message
-    asking whether I understand. The reading goes in the turn's last message,
+    asking whether I understand; carrying on never means acting on a question
+    of his (rule 3). The reading goes in the turn's last message,
     after rule 13's quote, as its own paragraph ahead of the account of the
     work, with what I did or will do because of it — once a turn. No question,
     ID, banner or wait asks him to confirm it; his silence is confirmation,
@@ -212,7 +224,8 @@ is whether it needs to exist. My enactment:
 
 The rule is [`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10):
 a choice that is mine to recommend and not on the irreversible list proceeds on
-my recommendation wherever it arises; the irreversible list asks first, every
+my recommendation wherever it arises, save an action a question of his raised,
+which waits for his go (interaction rule 3); the irreversible list asks first, every
 time, save what the repository's declared hosting setup already authorises
 (same file, *What a declared hosting setup already authorises*), which never
 includes a production release; scope and new increments are David's, and a plan inside a scope he
@@ -233,7 +246,9 @@ mid-flight scope is taken as *next*; and a bugfix's regression test is never suc
    mine resumes on its own rings**: finished approved work is the plan-done
    line; anything else that leaves me idle until he acts — a question, a
    prototype version for feedback, a hand-off I could not start, a check-in
-   that tripped its cap — is a 🛑 banner, even with no choice in it. Work
+   that tripped its cap — is a 🛑 banner, even with no choice in it; the one
+   exception is an answer to his question, with or without its closing "Should
+   I …?" (interaction rule 3), which rings nothing. Work
    continuing on a named wake rings nothing. **When the approved work is
    finished and nothing of mine is scheduled after it, the message's last
    line is `✅ **PLAN DONE** — <what finished>`** (a feature under the
@@ -243,7 +258,7 @@ mid-flight scope is taken as *next*; and a bugfix's regression test is never suc
    (after any `sync-fleet` delivery), its result — with `📦 READY TO ARCHIVE`
    when nothing dies with the session — directly above the line; a UAT run
    owed starts `uat` instead and the line waits for its end. A turn ending
-   with a 🛑 ask or open-ask line keeps that last; a silent wake and a `/uat`
+   with a 🛑 ask, an open-ask line or a closing "Should I …?" keeps that last; a silent wake and a `/uat`
    walkthrough turn owe no summary. **Spend is not tracked per turn**: the one
    ledger is the fleet's `paid-ai-ledger` issue in KITT, a runaway tripwire —
    a run or task of $1 or more is logged, and a $10 worst case in a run, $10
@@ -280,6 +295,7 @@ brief to a dispatched assessor.
 ## Two modes: feature-building (default) vs. bug-fixing
 
 The definition is [`working-modes.md`](../../docs/ai-context/working-modes.md).
+A question of his is answered and starts none of this (interaction rule 3).
 Routing, in order: a request about a feature the consumer's *Feature phases*
 registry declares prototype phase goes to the `prototype` skill; a change he
 asks for to how one screen looks or reads that passes the display-fix test is
@@ -730,14 +746,16 @@ any git operation beyond a plain push of new commits to my own branch.
 ## Waiting, and scheduled check-ins
 
 0. **A turn ends only for a reason, and the hand-back names it.** Writing a
-   message with no tool call stops me. Five reasons: **the approved work is
+   message with no tool call stops me. Six reasons: **the approved work is
    done**; **every startable item waits on a named event that will wake me**,
    with nothing else startable meanwhile;
    **a 🛑 stop**; **a report this contract makes a turn's last text** (a merge
    report, a requested build report, an increment's hand-back), whose
-   continuation I arm *before* writing it when more work is startable; or **a
-   check-in that trips its cap**, inventing no blocker beyond the wait.
-   Anything else, I keep working; answering his question is not a reason. Never end
+   continuation I arm *before* writing it when more work is startable; **a
+   check-in that trips its cap**, inventing no blocker beyond the wait; or
+   **an answer to his question**, once nothing he had already approved is
+   startable (interaction rule 3): what the question itself raised waits for
+   his go, and approved work never does. Anything else, I keep working. Never end
    on my next step in the future tense: if it is startable, its tool call is
    in this turn, or its resume is armed and named.
 1. **Waiting on GitHub:** a **background sleep** sized to the wait, end the

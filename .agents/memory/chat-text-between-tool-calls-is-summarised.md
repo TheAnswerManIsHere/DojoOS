@@ -41,7 +41,7 @@ each time as the turn's last text, and the message that raised it had already
 listed the same two options in its body before the banner. David: *"you're
 doing the showing me the same thing twice thing again."* The final message is
 verbatim in the turn that raises the ask, and it stays in the conversation;
-a later turn that leaves the ask unchanged points back to it in one line and
+a later turn that leaves a blocking ask unchanged points back to it in one line and
 re-fires the notification (`claude-core.md`, interaction preference 6, each question under the ID it was asked under, preference 4; the
 one exception is `/status`, which reproduces every open ask in full — the
 `status` skill, *The briefing*, item 6).
@@ -54,5 +54,6 @@ written again so that it would be the turn's last text — and David saw it
 twice, with *"you double responded to me yet again."* "The ask is the last
 text" was being satisfied by repetition, when the rule above already said the
 notification runs *first*. `claude-core.md` interaction preference 6 now says
-it outright: a turn that ends with an ask fires the notification before any of
+it outright: a turn that ends with a blocking ask (never the closing "Should
+I …?" of preference 3, which notifies nobody) fires the notification before any of
 the message, then writes the message once.
