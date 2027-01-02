@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { decide, alertFor, send, pushoverBody, sessionUrl, plain, WAITING, withoutFences } from "../needs-you-alert.mjs";
+import { decide, alertFor, ring, send, pushoverBody, sessionUrl, plain, WAITING, withoutFences } from "../needs-you-alert.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "needs-you-alert.mjs");
 const env = { CLAUDE_PROJECT_DIR: "/home/user/Overhype.me" };
@@ -215,4 +215,91 @@ test("as a hook: nothing owed prints nothing, and bad input never blocks a stop 
     assert.equal(r.status, 0, input);
     assert.equal(r.stdout, "", input);
   }
+});
+
+// A builder whose cloud runs no hooks (#397): it pipes its own final message in.
+const ringer = (statuses = [200]) => {
+  const e = { PUSHOVER_APP_TOKEN: "ph-{{app}}", PUSHOVER_USER_KEY: "ph-{{user}}", CODEX_THREAD_ID: "t1", NEEDS_YOU_ALERT_STATE_DIR: mkdtempSync(join(tmpdir(), "nya-")) };
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    const status = statuses[Math.min(calls.length, statuses.length) - 1];
+    if (status instanceof Error) throw status;
+    return { ok: status === 200, status, json: async () => ({ errors: ["refused"] }) };
+  };
+  return { calls, run: (text, builder = "Codex", over = {}) => ring(builder, text, { ...e, ...over }, { cwd: "/w/KITT", fetchImpl }) };
+};
+
+test("a builder's own run rings on the same two lines, named for the builder, with the keys untouched in a JSON body", async () => {
+  const r = ringer();
+  assert.equal((await r.run("Context.\n\n🛑 **NEED YOU** — Q1: pick a colour\n\n1. Red")).code, 0);
+  const { url, init } = r.calls[0];
+  assert.equal(url, "https://api.pushover.net/1/messages.json");
+  assert.equal(init.redirect, "error");
+  const body = JSON.parse(init.body);
+  assert.equal(body.token, "ph-{{app}}");
+  assert.equal(body.user, "ph-{{user}}");
+  assert.equal(body.title, "🛑 KITT: Codex needs you");
+  assert.equal(body.message, "Q1: pick a colour");
+  assert.match((await r.run(PLAN_DONE, "Neon")).text, /^Rung: ✅ KITT: Neon plan done/);
+});
+
+test("a builder's message with neither line rings nothing and is told the two shapes", async () => {
+  const r = ringer();
+  const { code, text } = await r.run("All finished. Could you choose a colour?");
+  assert.equal(code, 0);
+  assert.match(text, /^Not rung:.*NEED YOU.*PLAN DONE/);
+  assert.equal(r.calls.length, 0);
+});
+
+test("a builder's unchanged ask rings once; a failed send is reported and can be run again", async () => {
+  const r = ringer([new Error("socket refused"), 400, 200]);
+  const ask = "🛑 **NEED YOU** — approve the plan";
+  for (const why of [/NOT alerted: could not reach Pushover/, /NOT alerted: Pushover answered 400: refused/]) {
+    const failed = await r.run(ask);
+    assert.equal(failed.code, 1);
+    assert.match(failed.text, why);
+    assert.doesNotMatch(failed.text, /ph-/, "no key or placeholder is printed");
+  }
+  assert.match((await r.run(ask)).text, /^Rung:/);
+  assert.match((await r.run(ask)).text, /already rang/);
+  assert.equal(r.calls.length, 3);
+});
+
+test("a builder's run without keys, or under a name nobody uses, says so and sends nothing", async () => {
+  const r = ringer();
+  const noKeys = await r.run("🛑 **NEED YOU** — x", "Codex", { PUSHOVER_APP_TOKEN: "" });
+  assert.equal(noKeys.code, 1);
+  assert.match(noKeys.text, /not set in this environment/);
+  assert.equal((await r.run("🛑 **NEED YOU** — x", "Codx")).code, 1);
+  assert.equal(r.calls.length, 0);
+});
+
+test("the command itself: a builder's failure exits 1 and prints; a hook's never does", () => {
+  const bare = { PATH: process.env.PATH, NEEDS_YOU_ALERT_STATE_DIR: mkdtempSync(join(tmpdir(), "nya-")) };
+  const run = (args, input) => spawnSync(process.execPath, [SCRIPT, ...args], { input, env: bare, encoding: "utf8" });
+  const owed = run(["--builder", "Codex"], "🛑 **NEED YOU** — x");
+  assert.equal(owed.status, 1);
+  assert.match(owed.stdout, /David was NOT alerted/);
+  assert.equal(run(["--bulder", "Codex"], "🛑 **NEED YOU** — x").status, 1, "a mistyped flag is not silence");
+  assert.equal(run([], "🛑 **NEED YOU** — x").status, 0);
+});
+
+test("builders' sessions never silence each other: memory needs a real session identity (PR #399 round 1)", async () => {
+  const ask = "🛑 **NEED YOU** — approve the plan";
+  const r = ringer(); // one state directory and one network, shared by every run below
+  const as = (id) => (text) => r.run(text, "Codex", { CODEX_THREAD_ID: id });
+  const [a, b] = [as("t1"), as("t2")];
+  for (const line of [ask, PLAN_DONE]) {
+    assert.match((await a(line)).text, /^Rung:/);
+    assert.match((await b(line)).text, /^Rung:/, "another session's identical line still rings");
+    await b("Nothing waits on him.");
+    assert.match((await a(line)).text, /already rang.*answered/, "and its clearing does not make this one ring twice");
+  }
+  const unknown = (text) => r.run(text, "Neon", { CODEX_THREAD_ID: "" });
+  const before = r.calls.length;
+  for (const _ of [1, 2]) assert.match((await unknown(ask)).text, /^Rung:[^]*Still waiting on you:/);
+  assert.equal(r.calls.length, before + 2, "with no identity, two runs may be two sessions, so both ring");
+  assert.equal((await unknown("Still waiting on you: approve the plan, above.")).code, 0);
+  assert.equal(r.calls.length, before + 2, "the open-ask line rings nothing, identity or not");
 });

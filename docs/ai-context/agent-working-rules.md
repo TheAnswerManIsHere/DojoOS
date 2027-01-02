@@ -792,6 +792,39 @@ step-by-step."*
 - It covers what he does with his hands. Questions that need his decision
   keep their own rules, and a UAT run already goes a step at a time.
 
+## A step in a cloud console comes as one command to paste (David, 2026-12-29)
+
+*"Seems like a much better way of getting things done than making me go
+through a bunch of screens with screenshots."*
+
+When a step in AWS is one only David can take, he gets **one command to paste
+into the console's own shell (CloudShell), wherever that is safe, and screens
+only where they are needed**. A step an agent can take itself is still the
+agent's: this gives him no work that was not already his.
+
+**The command:**
+
+- **comes with what it does, in plain English**, and what he will see when it
+  has worked, because it runs with all of his power and he cannot read it;
+- **checks first that it is in the right account and Region**, and stops,
+  changing nothing, if it is not;
+- **says plainly at the end whether it worked** (`SAVED` or `NOT SAVED`), and
+  what to do if it did not. After a failure he is never told to paste it again
+  until the cause is known;
+- **prints no secret and no account number.** A secret is asked for with hidden
+  entry, never written into the command, and he is told that nothing shows as
+  he pastes;
+- **is tried before he gets it**, as far as it can be without his sign-in, and
+  what could not be tried is said.
+
+**Production keeps its preview.** A command that changes or deletes something
+in production shows what would change and waits for his typed yes, or the step
+stays on the screen that shows it. It never replaces an approval: a release or
+an infrastructure change approved on GitHub stays his own click there.
+
+**Screens stay** where there is no such shell (Cloudflare, Stripe, GitHub), and
+where looking is the point of the step.
+
 ## Directions to David name the place in full (David, 2026-11-26)
 
 Every instruction that sends David somewhere, or asks him to copy something,

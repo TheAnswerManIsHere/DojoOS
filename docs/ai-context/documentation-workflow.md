@@ -10,10 +10,9 @@
 When a feature is done, the durable learnings from building it — decisions
 and their *why*, gotchas, the new shape of a subsystem — should be locked
 into the repo's versioned docs before the chat that holds them evaporates.
-This is that ceremony. It turns the standing "memory lives in files" habit
-into an explicit fold-in pass, and where a repo keeps a human-facing Manual
-(`docs/manual/`) it is how that Manual gets written, incrementally, one area
-at a time. A repo without one skips the Manual step; the harvest into
+This is that ceremony: an explicit fold-in pass. Where a repo keeps a
+human-facing Manual (`docs/manual/`) it is how that Manual gets written,
+incrementally, one area at a time. A repo without one skips the Manual step; the harvest into
 `docs/ai-context/` and `.agents/memory/` is the part that always runs.
 
 **When it runs (David, 2026-08-20 — superseding the per-merge trigger):**
@@ -54,9 +53,9 @@ apart is what lets the heavyweight half be batched safely:
 - **Type 2 — how the system works: batched.** Subsystem docs and Manual
   chapters, harvested in the `/maintenance` pass described here.
 
-## Relationship to the other two memory mechanisms
+## Relationship to "remember this"
 
-The repo has **three** related-but-distinct memory behaviors. Keeping them
+The repo has **two** related-but-distinct memory behaviors. Keeping them
 separate is the whole point — don't collapse them:
 
 1. **Targeted persistence ("remember this").** David says "remember this"
@@ -64,14 +63,10 @@ separate is the whole point — don't collapse them:
    the agent persists *that item* immediately to its right durable file. This
    is unchanged and is **not** this ceremony. (For Claude: CLAUDE.md's
    "When David says 'remember this'" rule.)
-2. **Area working notes ("memory lives in files").** While building, the agent
-   proactively keeps a running working-notes doc for the area, capturing
-   decisions and subsystem shape *as work progresses*. This ceremony **relies
-   on** those notes as a harvest source but does not replace them.
-3. **The `/document` ceremony (this doc).** At a feature's *end*, a harvest
+2. **The `/document` ceremony (this doc).** At a feature's *end*, a harvest
    runs across the agent-facing docs and — when warranted — the human
-   manual, triggered either by David or by the agent's own close-out
-   judgement (see above). This is the heavyweight, whole-feature pass.
+   manual, triggered by David or by the `/maintenance` pass (see above).
+   This is the heavyweight, whole-feature pass.
 
 ### Trigger semantics — decide by what "this" refers to
 
@@ -110,8 +105,7 @@ call (Codex, #543). Then, per feature, richest source first:
 3. **The feature's diff** — `git diff origin/main...HEAD` on the feature
    branch (or the merged PR's diff if the branch is gone). What changed in the
    system's actual shape, data flow, or source-of-truth boundaries?
-4. **The area's working-notes doc**, if one was kept during the build.
-5. **The plan doc + PR/bot-review discussion** — including a bot-review finding
+4. **The plan doc + PR/bot-review discussion** — including a bot-review finding
    that revealed a real, generalizing pattern.
 
 The ask-David-which-feature question is reserved for a **direct ad-hoc
@@ -366,8 +360,8 @@ ceremony, not just Claude's enactment of it:
   `decisions.md`.
 - It does not replace the in-build habits (pause-and-ask on a product ambiguity the question test makes his
   during the build — a reversible technical choice proceeds and is reported,
-  [`agent-working-rules.md`](agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10);
-  the running working-notes doc). `/document` is the backstop and the fold-in.
+  [`agent-working-rules.md`](agent-working-rules.md#a-reversible-choice-proceeds-on-the-recommendation-david-2026-10-10)).
+  `/document` is the backstop and the fold-in.
 - **Docs-only.** If harvesting reveals a *code* problem, that's a report item
   for David (bugfix mode or new feature work) — never a drive-by code change
   inside a `/document` run.

@@ -87,8 +87,26 @@
  * environment variables in the cloud environment's settings. They can only
  * send David notifications, which is why the environment — readable by
  * anyone using it — is an acceptable home for them.
+ *
+ * A BUILDER WHOSE CLOUD RUNS NO HOOKS RUNS THIS ITSELF (#397). Codex Cloud
+ * has no lifecycle hook, so the builder pipes its final message in:
+ *
+ *   NODE_USE_ENV_PROXY=1 node scripts/needs-you-alert.mjs --builder Codex
+ *
+ * The same two shapes ring, read by the same code, so there is one rule for
+ * when David's phone rings whichever tool is building. What is weaker is the
+ * trigger: here it rests on the builder running the command. Three things
+ * differ from the hook, each because a builder is there to read the answer:
+ * it always prints what happened; it exits 1 when an alert was owed and not
+ * sent; and a failed send is forgotten rather than final, so the same command
+ * can be run again (Codex's command sandbox refuses the network until the
+ * call is approved). There the keys' variables hold placeholders that Codex's
+ * proxy replaces on the way out, which is why the request must go through the
+ * proxy (`NODE_USE_ENV_PROXY`) and why its body is JSON: form encoding could
+ * rewrite a placeholder so that it no longer matches.
  */
 
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -269,6 +287,44 @@ export function alertFor(input, env = {}) {
   return alert;
 }
 
+/** The builders that run this themselves. A name outside the list is a typing mistake, so it is refused. */
+export const BUILDERS = ["Codex", "Neon"];
+
+/**
+ * A builder's own run: its final message in, and out what to tell it —
+ * `{ code, text }`. The message is read by the `Stop` rule, so what rings is
+ * the same for every tool.
+ */
+export async function ring(builder, message, env, { cwd = process.cwd(), fetchImpl = fetch } = {}) {
+  if (!BUILDERS.includes(builder)) return { code: 1, text: `NOT RUNG: --builder takes one of ${BUILDERS.join(", ")}.` };
+  // What already rang is remembered only under a real session identity. Without
+  // one, two runs may be two sessions, and one would silence the other's ask.
+  const session = env.CODEX_THREAD_ID;
+  const input = { hook_event_name: "Stop", last_assistant_message: message, session_id: `${builder}-${session}`, cwd };
+  const d = decide(input, env);
+  if (!d || d.clear) {
+    if (d?.clear && session) alertFor(input, env);
+    return {
+      code: 0,
+      text:
+        "Not rung: this message neither asks David for something nor says the approved work is finished. If it does either, " +
+        "write it on its own line as `🛑 **NEED YOU** — <one-line ask>` or `✅ **PLAN DONE** — <what finished>`, and run this again.",
+    };
+  }
+  const alert = session ? alertFor(input, env) : d;
+  if (!alert) {
+    return { code: 0, text: "Not rung: David's phone already rang for exactly this. If he has answered since and this is a new ask, make the line specific and run this again." };
+  }
+  const named = { ...alert, title: alert.title.replace(": Claude needs you", `: ${builder} needs you`).replace(": plan done", `: ${builder} plan done`) };
+  const failure = await send(named, env, fetchImpl, SEND_TIMEOUT_MS, true);
+  if (!failure) {
+    const repeat = session ? "" : "\nNothing here remembers that this rang. While it stays unanswered, end later messages with `Still waiting on you: <one-line ask>, above.`, which rings nothing.";
+    return { code: 0, text: `Rung: ${named.title} — ${named.message}${repeat}` };
+  }
+  if (session) writeKey(statePath(input, env), "");
+  return { code: 1, text: `David was NOT alerted: ${failure}. Run it again with network access allowed; if it still fails, say so in the message.` };
+}
+
 /** The Pushover form for one alert. */
 export function pushoverBody(alert, env) {
   const body = new URLSearchParams({
@@ -288,14 +344,16 @@ export function pushoverBody(alert, env) {
 }
 
 /** Send one alert. Resolves to null on success, else the reason it was not sent. */
-export async function send(alert, env, fetchImpl = fetch, timeoutMs = SEND_TIMEOUT_MS) {
+export async function send(alert, env, fetchImpl = fetch, timeoutMs = SEND_TIMEOUT_MS, json = false) {
   if (!env.PUSHOVER_USER_KEY || !env.PUSHOVER_APP_TOKEN) {
     return "PUSHOVER_USER_KEY and PUSHOVER_APP_TOKEN are not set in this environment";
   }
   try {
+    const form = pushoverBody(alert, env);
     const res = await fetchImpl(PUSHOVER_URL, {
       method: "POST",
-      body: pushoverBody(alert, env),
+      redirect: "error", // the body carries the keys; they go to Pushover and nowhere else
+      ...(json ? { headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(form)) } : { body: form }),
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (res.ok) return null;
@@ -312,6 +370,16 @@ export async function send(alert, env, fetchImpl = fetch, timeoutMs = SEND_TIMEO
 async function main() {
   let raw = "";
   for await (const chunk of process.stdin) raw += chunk;
+  if (process.argv.length > 2) {
+    const [flag, builder] = process.argv.slice(2);
+    let cwd = process.cwd();
+    try {
+      cwd = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || cwd;
+    } catch {}
+    const { code, text } = await ring(flag === "--builder" ? builder : undefined, raw, process.env, { cwd });
+    process.stdout.write(`${text}\n`);
+    return code;
+  }
   let input;
   try {
     input = JSON.parse(raw);
@@ -327,5 +395,9 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch(() => {}).finally(() => process.exit(0));
+  // A hook always exits 0; only a builder's own run can report a failure.
+  main().then((code) => process.exit(code ?? 0), (error) => {
+    if (process.argv.length > 2) process.stdout.write(`David was NOT alerted: ${error.message}\n`);
+    process.exit(process.argv.length > 2 ? 1 : 0);
+  });
 }
