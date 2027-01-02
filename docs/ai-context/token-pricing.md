@@ -19,24 +19,21 @@ published!"*).
 
 ## Anthropic — Claude API list prices
 
-Read 2026-11-01 from
+Read 2027-01-01 from
 <https://platform.claude.com/docs/en/about-claude/pricing> (the `.md` form of
-the page); the Claude Fable 5.2 row was added from the same page on
-2026-11-10, at its release, and the Claude Opus 5.6 row on 2026-12-22, at its
-release. The Opus 5.5 row stays so a run logged before that pin moved can still
-be priced; the two models' rates are the same. Standard tier; USD per million
-tokens. Rows quoted as the page printed them (the Opus 5.6 row is the
-exception: by 2026-12-22 the page had reordered its columns and moved the
-cache-read price to a table of its own, so its figures are set in the older
-rows' layout), whitespace collapsed and the cache-read column's footnote
-markers dropped (the footnotes state the multiplier the figure already
-applies):
+the page). Every figure already here was unchanged; the Claude Sonnet 5.6 row
+is new. The Opus 5.5 and Sonnet 5.5 rows stay so an earlier run can still be
+priced; each costs the same as its successor. Standard tier; USD per million
+tokens. Rows quoted as the page prints them, whitespace collapsed and the
+cache-read column's footnote markers dropped (the footnotes state the
+multiplier the figure already applies):
 
 ```
 | Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok | $40 / MTok |
 | Claude Fable 5.1 | $10 / MTok | $12.50 / MTok | $20 / MTok | $0.25 / MTok | $50 / MTok |
 | Claude Opus 5.6 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok | $20 / MTok |
 | Claude Opus 5.5 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok | $20 / MTok |
+| Claude Sonnet 5.6 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok | $10 / MTok |
 | Claude Sonnet 5.5 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok | $10 / MTok |
 | Claude Haiku 5.5 (for prompts up to 100,000 tokens) | $0.10 / MTok | $0.125 / MTok | $0.20 / MTok | $0.01 / MTok | $0.50 / MTok |
 | Claude Haiku 5.5 (for prompts over 100,000 tokens) | $0.50 / MTok | $0.625 / MTok | $1 / MTok | $0.05 / MTok | $2.50 / MTok |
@@ -51,6 +48,7 @@ write, cache read, output.
 | Claude Fable 5.1 (`claude-fable-5-1`) | $10 | $12.50 | $20 | $0.25 | $50 |
 | Claude Opus 5.6 (`claude-opus-5-6`) | $4 | $5 | $8 | $0.20 | $20 |
 | Claude Opus 5.5 (`claude-opus-5-5`) | $4 | $5 | $8 | $0.20 | $20 |
+| Claude Sonnet 5.6 (`claude-sonnet-5-6`) | $2 | $2.50 | $4 | $0.10 | $10 |
 | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2 | $2.50 | $4 | $0.10 | $10 |
 | Claude Haiku 5.5 (`claude-haiku-5-5`), prompt ≤ 100K | $0.10 | $0.125 | $0.20 | $0.01 | $0.50 |
 | Claude Haiku 5.5, prompt > 100K | $0.50 | $0.625 | $1 | $0.05 | $2.50 |
@@ -59,7 +57,7 @@ write, cache read, output.
 
 ### `gpt-6.3-astra` — the `strongestCodex` pin since 2026-12-12
 
-Read 2026-12-12 from the model page,
+Read 2026-12-12, and again unchanged 2027-01-01, from the model page,
 <https://developers.openai.com/api/docs/models/gpt-6.3-astra>, which prints
 every figure below itself, long-context ones included (none is derived).
 Standard tier; USD per million tokens. Quoted as the page
@@ -106,6 +104,12 @@ input and cache rates and 1.5x output for the full request." The derived
 figures for input, cached input, the 30-minute write and output match the
 long-context columns the pricing page printed on 2026-10-12.
 
+On 2027-01-01 the pricing page's flagship table no longer listed this model.
+Its full model list still carried input $10, cached input $1, cache write
+$12.50 and output $50, and the model page printed the same four figures and
+the same long-context rule. The 12-hour write is therefore the 2026-11-01
+reading, which neither page prints for this model any more.
+
 | Model | Input | Cached input | Cache write 30m | Cache write 12h | Output |
 |---|---|---|---|---|---|
 | `gpt-6-astra`, prompt ≤ 272K | $10 | $1 | $12.50 | $25 | $50 |
@@ -149,7 +153,7 @@ Three readings behind that formula, each settled rather than assumed:
 - **The usage is the turn's cumulative total, but the 272K threshold is per
   request** — "Prompts with more than 272K input tokens are priced at 2x input
   and cache rates and 1.5x output for the full request" (the `gpt-6-astra`
-  model page, read 2026-10-12 and again, unchanged, 2026-11-01), and the CLI's `turn.completed` is built from
+  model page, read 2026-10-12 and again, unchanged, 2027-01-01), and the CLI's `turn.completed` is built from
   the turn's running `total`. A turn of several tool-using requests can sum
   past 272K with every request short. So: **`input_tokens` at or under
   272,000 is priced exactly from the short row** — no single request can
@@ -185,7 +189,7 @@ assumption the line rests on, not a reading).
 |---|---|---|
 | Main loop on Fable, build report | Claude Fable 5.2 | $12 |
 | Main loop on Opus, a build session, Fable assessor (Opus since 2026-12-21) | Claude Opus 5.6 | $6 |
-| Sonnet subagents (sweep readers, investigations) | Claude Sonnet 5.5 | $3 |
+| Sonnet subagents (sweep readers, investigations) | Claude Sonnet 5.6, and 5.5 before it | $3 |
 | Haiku subagents, dispatch reported at 100,000 tokens or fewer | Claude Haiku 5.5 | $0.15 |
 | Haiku subagents, dispatch reported above 100,000 tokens | Claude Haiku 5.5 | $0.75 |
 | Astra (Codex CLI) | `gpt-6.3-astra` | none — priced per bucket from its reported usage (above) |

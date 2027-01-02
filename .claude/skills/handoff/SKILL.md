@@ -69,11 +69,10 @@ divergence is the whole signal: context for workstream A is dead weight and
 active noise while working on workstream B.
 
 **A second, independent trigger: session cost.** A session David returns to
-later re-reads its entire transcript uncached on each return — the reason the
-area-work rule in CLAUDE.md exists at all. Once a transcript has grown large
-and the work will span a return, handing off is cheaper than carrying it,
-**even for the same workstream**. The three stay conditions still win on
-conflict: finish the round, *then* hand off.
+later re-reads its entire transcript uncached on each return. Once a
+transcript has grown large and the work will span a return, handing off is
+cheaper than carrying it, **even for the same workstream**. The three stay
+conditions still win on conflict: finish the round, *then* hand off.
 
 **A third trigger: an increment boundary** (David, 2026-12-03). Every model
 call re-reads the whole context, so a call late in a long session costs

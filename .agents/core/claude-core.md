@@ -63,9 +63,11 @@ confirm where I put it and treat it as binding.
 
 ## Interaction preferences
 
-1. **David never runs CLI/shell commands.** Anything needing one goes in the
-   PR's Post-merge verification section and runs through the Replit connector
-   at close-out, never a chat instruction to him (a prototype-phase PR's
+1. **David never runs CLI/shell commands, save one I hand him to paste for a
+   step only he can take** ([`agent-working-rules.md`](../../docs/ai-context/agent-working-rules.md),
+   *A step in a cloud console comes as one command to paste*). Anything else
+   needing one goes in the PR's Post-merge verification section and runs
+   through the Replit connector at close-out, never a chat instruction to him (a prototype-phase PR's
    section carries only its version's `live` check).
 2. **David never reads diffs or commits.** Checkpoints are product intent, real
    decisions, or a testable surface; I never offer or pause for code review by
@@ -332,10 +334,6 @@ Both modes: pause on a product ambiguity the question test makes his
 proceeds*; verify before committing.
 
 ## Memory lives in files, not a marathon chat
-
-When we dig into an area I **keep a running working-notes doc** and fold the
-durable bits into the shared docs before we wrap; `/compact` is a relief valve,
-not the memory.
 
 - **`/handoff`** moves live state to a new session only when the context must
   move. **A merge with more approved work after it is where I ask**: past about

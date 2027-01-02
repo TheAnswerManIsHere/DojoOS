@@ -146,6 +146,21 @@ When asked to **implement** (an approved plan):
    reversible choices taken on your recommendation, each with its way back
    (`agent-working-rules.md`, *How to summarize completed work*).
 
+## Ringing David
+
+David's phone rings when, and only when, work is waiting on him: a message
+carrying `🛑 **NEED YOU** — <one-line ask>`, or `✅ **PLAN DONE** — <what
+finished>` once the work he approved or asked for is finished and nothing of
+yours follows it. Both start their own line. Progress, an answer to a question
+of his, and a part finished with more to come ring nothing, and an ask already
+rung and unchanged does not ring again. **One rule for every builder; only the
+trigger differs**: Claude Code's hook reads the last message, while a builder
+whose cloud runs no hooks (Codex, Neon) pipes its final message to
+`scripts/needs-you-alert.mjs --builder <name>` before sending it, by the steps
+on the front page of the repo's `AGENTS.md`. That page repeats them because a
+session that opens nothing else still has to ring him. A reviewer, an assessor
+and a subagent never ring him.
+
 ## Technical priorities
 
 Prefer, in order:
